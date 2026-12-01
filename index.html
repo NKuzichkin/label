@@ -111,7 +111,9 @@
     .voice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
     .voice-title { font-size: 13px; font-weight: 850; }
     .voice-box p { margin: 6px 0 0; color: #77766f; font-size: 11px; line-height: 1.45; }
-    .voice-keyword { min-height: 39px; font-size: 14px; }
+    .voice-option { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0 6px; color: var(--ink); font-size: 12px; font-weight: 750; line-height: 1.4; }
+    .voice-option input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
+    .voice-option-note { margin: 4px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.45; }
     .voice-listening { color: var(--green); font-size: 11px; font-weight: 800; }
     .voice-diagnostics { margin-top: 12px; border-top: 1px solid #eadfd8; padding-top: 10px; }
     .voice-diagnostics summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #5e625a; font-size: 12px; font-weight: 800; cursor: pointer; list-style: none; }
@@ -260,12 +262,14 @@
             <div class="voice-title">🎙 Голосовое управление</div>
             <span id="voiceState" class="voice-listening">Не активно</span>
           </div>
-          <div class="field" style="margin-bottom:8px">
-            <label for="voiceKeyword">Ключевое слово</label>
-            <input id="voiceKeyword" class="voice-keyword" type="text" value="метка" maxlength="20" autocomplete="off">
-          </div>
+          <div class="small-note" style="margin:0 0 8px">Команда запуска печати начинается со слова <b>«Напечатай»</b>.</div>
+          <label class="voice-option" for="voiceProductOverride">
+            <input id="voiceProductOverride" type="checkbox">
+            <span>Разрешить менять вид и подвид продукта голосом</span>
+          </label>
+          <p class="voice-option-note">Выключено по умолчанию. Когда включено, можно сказать: «Напечатай говядина фарш тысячу триста пятьдесят грамм». Без названия продукта печатается текущий выбор.</p>
           <button id="voiceBtn" class="btn dark full" disabled>Включить голосовой ввод</button>
-          <p>Команда: «Напечатай <b>метка</b> тысячу триста пятьдесят грамм». Ключевое слово можно изменить. Также распознаются команды «стоп» и «останови поток».</p>
+          <p>Пример обычной команды: «Напечатай тысячу триста пятьдесят грамм». Также распознаются команды «стоп» и «останови поток».</p>
           <details class="voice-diagnostics" id="voiceDiagnostics" open>
             <summary><span>Диагностика голосового ввода</span><span id="voiceLogCount">0 событий　＋</span></summary>
             <div id="voiceDiagnosticsSummary" class="voice-diag-summary">Проверка возможностей браузера ещё не выполнялась.</div>
@@ -293,6 +297,7 @@
       <details>
         <summary><span>Настройки принтера</span><span>＋</span></summary>
         <div class="settings-body">
+          <p class="small-note">Настройки автоматически сохраняются в этом браузере на этом устройстве.</p>
           <div class="grid-2">
             <div class="field">
               <label for="printWidthMm">Ширина области (мм)</label>
@@ -361,6 +366,13 @@
     'use strict';
 
     const $ = (id) => document.getElementById(id);
+    const SETTINGS_STORAGE_KEY = 'home-labels.settings.v1';
+    const SETTINGS_FIELDS = [
+      'protocolSelect', 'productType', 'productSubtype', 'customProduct', 'customSubtype',
+      'printWidthMm', 'printHeightMm', 'dpiSelect', 'baudSelect', 'mediaSenseMode',
+      'horizontalOffsetMm', 'mediaGapMm', 'voiceProductOverride'
+    ];
+    let restoringSettings = false;
     const meatTypes = new Set(['Говядина', 'Свинина', 'Индейка', 'Курица', 'Конина']);
     const meatSubtypes = ['рубленная', 'кусковая', 'фарш'];
     const brothSubtypes = ['говядина', 'конина', 'свинина'];
@@ -389,6 +401,75 @@
 
     const previewCanvas = $('labelPreview');
     const previewCtx = previewCanvas.getContext('2d', { alpha: false });
+
+    function readSavedSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch (error) {
+        console.warn('Не удалось прочитать настройки из localStorage:', error);
+        return {};
+      }
+    }
+
+    function saveSettings() {
+      if (restoringSettings) return;
+      const settings = { version: 1, activeTab };
+      for (const id of SETTINGS_FIELDS) {
+        const element = $(id);
+        if (!element) continue;
+        settings[id] = element.type === 'checkbox' ? element.checked : element.value;
+      }
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      } catch (error) {
+        console.warn('Не удалось сохранить настройки в localStorage:', error);
+      }
+    }
+
+    function applySavedSettings(settings) {
+      restoringSettings = true;
+      try {
+        for (const id of SETTINGS_FIELDS) {
+          if (id === 'productSubtype' || !(id in settings)) continue;
+          const element = $(id);
+          if (!element) continue;
+          const value = settings[id];
+          if (element.type === 'checkbox') {
+            element.checked = value === true || value === 'true';
+          } else if (element.tagName === 'SELECT') {
+            const validOption = Array.from(element.options).some(option => option.value === String(value));
+            if (validOption) element.value = String(value);
+          } else if (element.type === 'number') {
+            const number = Number(value);
+            const min = element.min === '' ? -Infinity : Number(element.min);
+            const max = element.max === '' ? Infinity : Number(element.max);
+            if (Number.isFinite(number) && number >= min && number <= max) element.value = String(value);
+          } else if (typeof value === 'string' && value.length <= 120) {
+            element.value = value;
+          }
+        }
+      } finally {
+        restoringSettings = false;
+      }
+      return typeof settings.productSubtype === 'string' ? settings.productSubtype : '';
+    }
+
+    function installSettingsPersistence() {
+      for (const id of SETTINGS_FIELDS) {
+        const element = $(id);
+        if (!element) continue;
+        if (element.type === 'number') {
+          element.addEventListener('input', saveSettings);
+          element.addEventListener('change', saveSettings);
+        } else {
+          const eventName = element.tagName === 'SELECT' || element.type === 'checkbox' ? 'change' : 'input';
+          element.addEventListener(eventName, saveSettings);
+        }
+      }
+    }
 
     function notify(message, error = false) {
       const toast = $('toast');
@@ -549,7 +630,7 @@
       notify('Соединение с принтером потеряно', true);
     }
 
-    function updateSubtypes() {
+    function updateSubtypes(preferredSubtype = '') {
       const type = $('productType').value;
       const field = $('subtypeField');
       const custom = $('customFields');
@@ -571,11 +652,13 @@
             option.textContent = value;
             select.appendChild(option);
           }
+          if (preferredSubtype && values.includes(preferredSubtype)) select.value = preferredSubtype;
         } else {
           field.classList.add('hidden');
         }
       }
       updatePreview();
+      if (!restoringSettings) saveSettings();
     }
 
     function getProduct() {
@@ -988,6 +1071,7 @@
       $('singlePanel').classList.toggle('hidden', tab !== 'single');
       $('streamPanel').classList.toggle('hidden', tab !== 'stream');
       updatePreview();
+      saveSettings();
     }
 
     function startStream() {
@@ -1101,7 +1185,8 @@
       clearTimeout(voiceCommandBufferTimer);
       clearTimeout(voiceRestartTimer);
       voiceSessionId++;
-      logVoice(`Пользователь включил голосовой режим. Язык ru-RU, ключевое слово: «${$('voiceKeyword').value.trim()}»`);
+      logVoice('Пользователь включил голосовой режим. Язык ru-RU, команда запуска: «напечатай»; ключевое слово фиксировано.');
+      logVoice(`Изменение продукта голосом: ${$('voiceProductOverride').checked ? 'разрешено' : 'запрещено — используется выбранный продукт'}`);
       logVoice(`User-Agent: ${navigator.userAgent}`);
       logVoice(`Состояние потока: active=${streamActive}; порт=${portOpen}; вкладка=${document.visibilityState}; online=${navigator.onLine}`);
       logVoice('Режим распознавания: continuous=true; финальные фрагменты будут объединяться в команду до 7 секунд');
@@ -1350,12 +1435,73 @@
       if (showMessage) notify('Голосовой ввод выключен');
     }
 
+    function parseVoiceProductPrefix(text) {
+      const input = normalizeVoiceText(text);
+      const typeAliases = [
+        { type: 'Перец фаршированный', aliases: ['перец фаршированный', 'фаршированный перец', 'перцы фаршированные'] },
+        { type: 'Бульон', aliases: ['бульон', 'бульона'] },
+        { type: 'Говядина', aliases: ['говядина', 'говядину', 'говяжий', 'говяжья'] },
+        { type: 'Свинина', aliases: ['свинина', 'свинину', 'свиной', 'свиная'] },
+        { type: 'Индейка', aliases: ['индейка', 'индейку', 'индейки'] },
+        { type: 'Курица', aliases: ['курица', 'курицу', 'куриный', 'куриная'] },
+        { type: 'Конина', aliases: ['конина', 'конину', 'конины'] },
+        { type: 'Кости', aliases: ['кости', 'косточки', 'костей'] },
+        { type: 'Клубника', aliases: ['клубника', 'клубнику', 'клубники'] },
+        { type: 'Вишня', aliases: ['вишня', 'вишню', 'вишни'] },
+        { type: 'Кабачок', aliases: ['кабачок', 'кабачки', 'кабачка'] }
+      ].flatMap(item => item.aliases.map(alias => ({ type: item.type, alias })))
+        .sort((a, b) => b.alias.length - a.alias.length);
+
+      const match = typeAliases.find(item => input === item.alias || input.startsWith(item.alias + ' '));
+      if (!match) return null;
+      let rest = input.slice(match.alias.length).trim();
+      let subtype = '';
+
+      if (meatTypes.has(match.type)) {
+        const subtypeAliases = [
+          { value: 'рубленная', aliases: ['рубленная', 'рубленая', 'рубленное', 'рубленый', 'рубленную'] },
+          { value: 'кусковая', aliases: ['кусковая', 'кусковой', 'кусковое', 'кусками', 'кусочками'] },
+          { value: 'фарш', aliases: ['фарш', 'фаршем', 'мясной фарш'] }
+        ].flatMap(item => item.aliases.map(alias => ({ value: item.value, alias })))
+          .sort((a, b) => b.alias.length - a.alias.length);
+        const subtypeMatch = subtypeAliases.find(item => rest === item.alias || rest.startsWith(item.alias + ' '));
+        if (subtypeMatch) {
+          subtype = subtypeMatch.value;
+          rest = rest.slice(subtypeMatch.alias.length).trim();
+        }
+      } else if (match.type === 'Бульон') {
+        const brothAliases = [
+          { value: 'говядина', aliases: ['говядина', 'говяжий', 'говяжий'] },
+          { value: 'конина', aliases: ['конина', 'конский'] },
+          { value: 'свинина', aliases: ['свинина', 'свиной'] }
+        ].flatMap(item => item.aliases.map(alias => ({ value: item.value, alias })))
+          .sort((a, b) => b.alias.length - a.alias.length);
+        const brothMatch = brothAliases.find(item => rest === item.alias || rest.startsWith(item.alias + ' '));
+        if (brothMatch) {
+          subtype = brothMatch.value;
+          rest = rest.slice(brothMatch.alias.length).trim();
+        }
+      }
+      return { type: match.type, subtype, remainder: rest, matchedPhrase: input.slice(0, input.length - rest.length).trim() };
+    }
+
+    function applyVoiceProduct(productRequest) {
+      if (!productRequest) return false;
+      const previousSubtype = $('productSubtype').value;
+      $('productType').value = productRequest.type;
+      const preferredSubtype = productRequest.subtype || previousSubtype;
+      updateSubtypes(preferredSubtype);
+      updatePreview();
+      saveSettings();
+      logVoice(`Продукт изменён голосом: ${productRequest.type}${$('productSubtype').value ? ' · ' + $('productSubtype').value : ''}`, 'success');
+      return true;
+    }
+
     function handleVoiceCommand(transcript) {
       const normalized = normalizeVoiceText(transcript);
-      const keyword = normalizeVoiceText($('voiceKeyword').value);
       logVoice(`Разбор накопленной команды: «${normalized}»`);
 
-      const words = normalized.split(' ');
+      const words = normalized.split(' ').filter(Boolean);
       if (words.some(word => ['стоп', 'останови', 'остановить'].includes(word)) &&
           (normalized.includes('поток') || words.includes('стоп'))) {
         logVoice('Обнаружена голосовая команда остановки потока', 'success');
@@ -1364,35 +1510,32 @@
         return true;
       }
 
-      if (!keyword) {
-        logVoice('Ключевое слово пустое — команда ожидает настройки', 'warn');
+      const wakeIndex = words.indexOf('напечатай');
+      if (wakeIndex < 0) {
+        logVoice('Ожидаю фиксированное ключевое слово «Напечатай»');
         return false;
       }
 
-      const printTokens = ['напечатай', 'напечатать', 'напечатайте', 'печать'];
-      const printIndex = words.findIndex(word => printTokens.includes(word));
-      const keywordIndex = normalized.indexOf(keyword);
-      if (printIndex < 0) {
-        logVoice('Ожидаю начало команды: «напечатай» или «напечатать»');
-        return false;
-      }
-      if (keywordIndex < 0 || keywordIndex < normalized.indexOf(words[printIndex])) {
-        logVoice(`Команда пока неполная: после «${words[printIndex]}» ожидается ключевое слово «${keyword}»`);
+      const afterWake = words.slice(wakeIndex + 1).join(' ').trim();
+      if (!afterWake) {
+        logVoice('Ключевое слово «Напечатай» услышано; ожидаю вес и, при необходимости, название продукта');
         return false;
       }
 
-      const afterKeyword = normalized.slice(keywordIndex + keyword.length).trim();
-      logVoice(`Текст после ключевого слова: «${afterKeyword}»`);
-      if (!afterKeyword) {
-        logVoice('Ключевое слово услышано; ожидаю вес в граммах');
-        return false;
+      let grams = NaN;
+      let productRequest = null;
+      let weightText = afterWake;
+      if ($('voiceProductOverride').checked) {
+        productRequest = parseVoiceProductPrefix(afterWake);
+        if (productRequest) {
+          weightText = productRequest.remainder;
+          logVoice(`Голосом распознан продукт: ${productRequest.type}${productRequest.subtype ? ' · ' + productRequest.subtype : ''}; остаток: «${weightText}»`);
+        }
       }
 
-      const grams = parseRussianWeight(afterKeyword);
+      grams = parseRussianWeight(weightText);
       logVoice(`Результат разбора веса: ${Number.isFinite(grams) ? grams + ' г' : 'не удалось распознать'}`, Number.isFinite(grams) ? 'success' : 'warn');
       if (!Number.isInteger(grams) || grams < 1 || grams > 99999) {
-        // Не сбрасываем буфер сразу: распознаватель может прислать число и единицу
-        // измерения отдельными финальными фрагментами.
         return false;
       }
       if (!streamActive) {
@@ -1400,8 +1543,11 @@
         notify('Поток остановлен — голосовая команда не напечатана', true);
         return true;
       }
+
+      if (productRequest) applyVoiceProduct(productRequest);
       if (enqueuePrint(grams, 'voice')) {
-        logVoice(`Этикетка для ${grams} г добавлена в очередь печати`, 'success');
+        const activeProduct = getProduct();
+        logVoice(`Этикетка «${activeProduct.name}${activeProduct.subtype ? ' · ' + activeProduct.subtype : ''}», ${grams} г добавлена в очередь печати`, 'success');
         notify(`Голосовая команда: ${grams} г`);
         return true;
       }
@@ -1511,6 +1657,7 @@
     $('baudSelect').addEventListener('change', () => {
       if (portOpen) notify('Скорость изменится после переподключения принтера');
     });
+    installSettingsPersistence();
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -1528,6 +1675,9 @@
     window.addEventListener('offline', () => logVoice('Нет подключения к сети. Web Speech API может не работать.', 'warn'));
 
     $('alignMediaBtn').disabled = true;
+    const savedSettings = readSavedSettings();
+    const savedSubtype = applySavedSettings(savedSettings);
+    updateSubtypes(savedSubtype);
     updateProtocolUi();
     refreshVoiceDiagnostics(false);
 
@@ -1547,10 +1697,10 @@
       logVoice('SpeechRecognition API не обнаружен. Используйте Chrome Android и проверьте поддержку Web Speech API.', 'error');
     }
 
-    updateSubtypes();
     syncPrintAreaUi();
     setConnection(false, 'Принтер не подключён', $('connectionNote').textContent);
-    setTab('single');
+    setTab(savedSettings.activeTab === 'stream' ? 'stream' : 'single');
+    saveSettings();
   })();
   </script>
 </body>
