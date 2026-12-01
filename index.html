@@ -156,7 +156,7 @@
           <div class="brand-caption">Печать термоэтикеток</div>
         </div>
       </div>
-      <div class="size-pill" id="sizePill">58 × 60 мм</div>
+      <div class="size-pill" id="sizePill">52 × 55 мм</div>
     </header>
 
     <section class="card">
@@ -296,11 +296,11 @@
           <div class="grid-2">
             <div class="field">
               <label for="printWidthMm">Ширина области (мм)</label>
-              <input id="printWidthMm" type="number" inputmode="decimal" min="10" max="104" step="0.5" value="58">
+              <input id="printWidthMm" type="number" inputmode="decimal" min="10" max="104" step="0.5" value="52">
             </div>
             <div class="field">
               <label for="printHeightMm">Высота области (мм)</label>
-              <input id="printHeightMm" type="number" inputmode="decimal" min="10" max="200" step="0.5" value="60">
+              <input id="printHeightMm" type="number" inputmode="decimal" min="10" max="200" step="0.5" value="55">
             </div>
           </div>
           <p class="small-note" id="printAreaNote">Макет масштабируется с сохранением пропорций и вписывается в указанную область. Допустимые значения: ширина 10–104 мм, высота 10–200 мм.</p>
@@ -1464,11 +1464,11 @@
     $('printWidthMm').addEventListener('input', syncPrintAreaUi);
     $('printHeightMm').addEventListener('input', syncPrintAreaUi);
     $('printWidthMm').addEventListener('change', () => {
-      if (!syncPrintAreaUi()) $('printWidthMm').value = '58';
+      if (!syncPrintAreaUi()) $('printWidthMm').value = '52';
       syncPrintAreaUi();
     });
     $('printHeightMm').addEventListener('change', () => {
-      if (!syncPrintAreaUi()) $('printHeightMm').value = '60';
+      if (!syncPrintAreaUi()) $('printHeightMm').value = '55';
       syncPrintAreaUi();
     });
     $('dpiSelect').addEventListener('change', () => {
