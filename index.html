@@ -98,7 +98,7 @@
     .preview-head strong { font-size: 13px; }
     .preview-head span { color: var(--muted); font-size: 10px; }
     .label-stage { display: flex; justify-content: center; padding: 8px; border-radius: 13px; background: #f0eee8; }
-    #labelPreview { display: block; width: min(100%, 286px); height: auto; aspect-ratio: 29 / 30; border: 1px solid #ddd9ce; background: white; box-shadow: 0 5px 14px rgba(0,0,0,.1); image-rendering: pixelated; }
+    #labelPreview { display: block; width: auto; max-width: min(100%, 286px); height: auto; max-height: 480px; border: 1px solid #ddd9ce; background: white; box-shadow: 0 5px 14px rgba(0,0,0,.1); image-rendering: pixelated; }
     .print-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; margin-top: 12px; }
     .queue-chip { align-self: stretch; min-width: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 13px; padding: 5px 10px; background: #faf9f5; }
     .queue-chip strong { font-size: 18px; line-height: 1.15; }
@@ -156,7 +156,7 @@
           <div class="brand-caption">Печать термоэтикеток</div>
         </div>
       </div>
-      <div class="size-pill">58 × 60 мм</div>
+      <div class="size-pill" id="sizePill">58 × 60 мм</div>
     </header>
 
     <section class="card">
@@ -295,6 +295,17 @@
         <div class="settings-body">
           <div class="grid-2">
             <div class="field">
+              <label for="printWidthMm">Ширина области (мм)</label>
+              <input id="printWidthMm" type="number" inputmode="decimal" min="10" max="104" step="0.5" value="58">
+            </div>
+            <div class="field">
+              <label for="printHeightMm">Высота области (мм)</label>
+              <input id="printHeightMm" type="number" inputmode="decimal" min="10" max="200" step="0.5" value="60">
+            </div>
+          </div>
+          <p class="small-note" id="printAreaNote">Макет масштабируется с сохранением пропорций и вписывается в указанную область. Допустимые значения: ширина 10–104 мм, высота 10–200 мм.</p>
+          <div class="grid-2">
+            <div class="field">
               <label for="dpiSelect">Разрешение</label>
               <div class="select-wrap">
                 <select id="dpiSelect">
@@ -336,7 +347,7 @@
           <div id="offsetNote" class="small-note offset-note">TSPL: отрицательная коррекция отправляется командой SHIFT X,Y. Значение −4,5 мм ≈ −36 точек при 203 dpi.</div>
           <button id="alignMediaBtn" class="btn secondary full" type="button">Калибровать датчик / выровнять ленту</button>
           <p id="alignHelp" class="small-note">CPCL: SETFF ищет следующую метку/зазор. TSPL: GAPDETECT или BLINEDETECT запускает калибровку датчика. Это не исправляет механическое положение направляющих.</p>
-          <p class="small-note">Размер этикетки фиксирован: 58 × 60 мм. Выберите разрешение, соответствующее печатающей головке принтера. Скорость RFCOMM зависит от устройства.</p>
+          <p class="small-note">Размер области печати задаётся выше. Убедитесь, что ширина не превышает ширину печатающей головки, а высота соответствует используемой этикетке. Скорость RFCOMM зависит от устройства.</p>
         </div>
       </details>
     </section>
@@ -461,13 +472,13 @@
       const tspl = protocol === 'TSPL';
       $('protocolCaption').textContent = tspl ? 'TSPL' : 'CPCL';
       if (tspl) {
-        $('protocolNote').textContent = 'TSPL/TSPL2: сдвиг всего отпечатка задаётся командой SHIFT X,Y. Поддержка SHIFT зависит от модели/прошивки принтера.';
+        $('protocolNote').textContent = 'TSPL/TSPL2: растр BITMAP формируется по стандартной полярности (0 = чёрная точка, 1 = белая); сдвиг задаётся SHIFT X,Y.';
         $('horizontalOffsetMm').disabled = false;
         const correctionMm = Number($('horizontalOffsetMm').value);
         const dpi = $('dpiSelect').value === '300' ? 300 : 203;
         const correctionDots = Number.isFinite(correctionMm) ? Math.round(correctionMm * dpi / 25.4) : 0;
         $('offsetNote').textContent = `Для TSPL будет отправлено: SHIFT ${correctionDots},0 (${correctionMm.toLocaleString('ru-RU')} мм; ${dpi} dpi). Отрицательное X сдвигает отпечаток влево.`;
-        $('alignHelp').textContent = 'TSPL: GAPDETECT / BLINEDETECT калибрует датчик носителя. При калибровке принтер протягивает рулон; SHIFT корректирует горизонтальное положение печати.';
+        $('alignHelp').textContent = 'TSPL: GAPDETECT / BLINEDETECT калибрует датчик. BITMAP передаётся бинарными байтами; по стандарту TSPL 0 = печатная точка, 1 = белая. SHIFT корректирует положение по X.';
         $('alignMediaBtn').textContent = 'Калибровать датчик TSPL';
       } else {
         $('protocolNote').textContent = 'CPCL: печать растра из начала координат X=0. Поле offset в заголовке CPCL допускает только значения 0 и выше; отрицательная коррекция влево универсально не поддерживается.';
@@ -617,11 +628,16 @@
       const ctx = canvas.getContext('2d', { alpha: false });
       const w = canvas.width;
       const h = canvas.height;
-      const scale = w / 464;
+      // Keep the original label layout proportions and fit it inside the configured print area.
+      // This avoids stretching text or cropping when the user changes width/height.
+      const scale = Math.min(w / 464, h / 480);
+      const offsetX = (w - 464 * scale) / 2;
+      const offsetY = (h - 480 * scale) / 2;
       ctx.save();
-      ctx.scale(scale, scale);
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, 464, 480);
+      ctx.fillRect(0, 0, w, h);
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
       ctx.strokeStyle = '#111';
       ctx.lineWidth = 3;
       ctx.strokeRect(8, 8, 448, 464);
@@ -677,6 +693,37 @@
       ctx.restore();
     }
 
+    function getPrintAreaMm() {
+      const widthMm = Number($('printWidthMm').value);
+      const heightMm = Number($('printHeightMm').value);
+      if (!Number.isFinite(widthMm) || widthMm < 10 || widthMm > 104) {
+        throw new Error('Ширина области печати должна быть от 10 до 104 мм');
+      }
+      if (!Number.isFinite(heightMm) || heightMm < 10 || heightMm > 200) {
+        throw new Error('Высота области печати должна быть от 10 до 200 мм');
+      }
+      return { widthMm, heightMm };
+    }
+
+    function syncPrintAreaUi() {
+      try {
+        const { widthMm, heightMm } = getPrintAreaMm();
+        $('sizePill').textContent = `${widthMm.toLocaleString('ru-RU')} × ${heightMm.toLocaleString('ru-RU')} мм`;
+        $('printAreaNote').textContent = `Область ${widthMm.toLocaleString('ru-RU')} × ${heightMm.toLocaleString('ru-RU')} мм. Макет вписывается с сохранением пропорций; свободные поля остаются белыми.`;
+        $('printAreaNote').style.color = '';
+        // Preview canvas uses 8 CSS-independent pixels per millimetre. Its intrinsic ratio
+        // therefore matches the configured physical area.
+        previewCanvas.width = Math.max(80, Math.round(widthMm * 8));
+        previewCanvas.height = Math.max(80, Math.round(heightMm * 8));
+        updatePreview();
+        return true;
+      } catch (error) {
+        $('printAreaNote').textContent = error.message;
+        $('printAreaNote').style.color = 'var(--red)';
+        return false;
+      }
+    }
+
     function updatePreview() {
       const product = getProduct();
       const weight = activeTab === 'stream' ? $('streamWeight').value : $('singleWeight').value;
@@ -686,17 +733,18 @@
     }
 
     function makePrintCanvas(product, grams) {
-      const is300 = $('dpiSelect').value === '300';
-      const dotsPerMm = is300 ? 12 : 8;
-      const width = 58 * dotsPerMm;
-      const height = 60 * dotsPerMm;
-      // EG width is expressed in bytes, so pad the raster to a whole byte.
+      const dpi = $('dpiSelect').value === '300' ? 300 : 203;
+      const dotsPerMm = dpi / 25.4;
+      const { widthMm, heightMm } = getPrintAreaMm();
+      const width = Math.max(1, Math.round(widthMm * dotsPerMm));
+      const height = Math.max(1, Math.round(heightMm * dotsPerMm));
+      // CPCL/TSPL raster width must be a whole number of bytes.
       const paddedWidth = Math.ceil(width / 8) * 8;
       const canvas = document.createElement('canvas');
       canvas.width = paddedWidth;
       canvas.height = height;
       drawLabel(canvas, product, grams, formatDate());
-      return { canvas, width, height, paddedWidth, cpclDpi: is300 ? 300 : 200 };
+      return { canvas, width, height, paddedWidth, widthMm, heightMm, cpclDpi: dpi === 300 ? 300 : 200, dpi };
     }
 
     function canvasToEgHex(canvas, paddedWidth, height) {
@@ -749,23 +797,25 @@
       let out = 0;
       for (let y = 0; y < height; y++) {
         for (let bx = 0; bx < rowBytes; bx++) {
-          let value = 0;
+          // TSPL/TSPL2 BITMAP polarity is opposite to the normal Canvas bitmap: 0 = black dot,
+          // 1 = white dot. Start with all-white bits (0xFF), then clear bits for dark pixels.
+          // This also keeps right-side padding bits white when the dot width is not divisible by 8.
+          let value = 0xFF;
           for (let bit = 0; bit < 8; bit++) {
             const x = bx * 8 + bit;
             const i = (y * paddedWidth + x) * 4;
             const luminance = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;
-            if (luminance < 160) value |= (0x80 >> bit);
+            if (luminance < 160) value &= ~(0x80 >> bit);
           }
-          bitmap[out++] = value;
+          bitmap[out++] = value & 0xFF;
         }
       }
       return bitmap;
     }
 
     function makeTspl(product, grams) {
-      const { canvas, height, paddedWidth } = makePrintCanvas(product, grams);
+      const { canvas, height, paddedWidth, widthMm, heightMm, dpi } = makePrintCanvas(product, grams);
       const bitmap = canvasToTsplBitmap(canvas, paddedWidth, height);
-      const dpi = $('dpiSelect').value === '300' ? 300 : 203;
       const dotsPerMm = dpi / 25.4;
       const correctionMm = Number($('horizontalOffsetMm').value);
       if (!Number.isFinite(correctionMm) || correctionMm < -10 || correctionMm > 10) {
@@ -783,7 +833,7 @@
       else sensorCommand = 'GAP 0,0\r\n';
 
       const header = [
-        'SIZE 58 mm,60 mm',
+        `SIZE ${widthMm} mm,${heightMm} mm`,
         sensorCommand.trimEnd(),
         'DIRECTION 0,0',
         'REFERENCE 0,0',
@@ -1411,7 +1461,20 @@
       logVoice('Журнал очищен');
     });
     $('clearHistoryBtn').addEventListener('click', () => { historyItems.length = 0; renderHistory(); });
-    $('dpiSelect').addEventListener('change', updatePreview);
+    $('printWidthMm').addEventListener('input', syncPrintAreaUi);
+    $('printHeightMm').addEventListener('input', syncPrintAreaUi);
+    $('printWidthMm').addEventListener('change', () => {
+      if (!syncPrintAreaUi()) $('printWidthMm').value = '58';
+      syncPrintAreaUi();
+    });
+    $('printHeightMm').addEventListener('change', () => {
+      if (!syncPrintAreaUi()) $('printHeightMm').value = '60';
+      syncPrintAreaUi();
+    });
+    $('dpiSelect').addEventListener('change', () => {
+      syncPrintAreaUi();
+      updateProtocolUi();
+    });
     $('protocolSelect').dataset.previousValue = $('protocolSelect').value;
     $('protocolSelect').addEventListener('change', () => {
       if (isPrinting || printQueue.length) {
@@ -1485,6 +1548,7 @@
     }
 
     updateSubtypes();
+    syncPrintAreaUi();
     setConnection(false, 'Принтер не подключён', $('connectionNote').textContent);
     setTab('single');
   })();
