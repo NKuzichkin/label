@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ef">
+  <title>Этикетки домашних заготовок</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --paper: #fffefa;
+      --ink: #20231f;
+      --muted: #73776f;
+      --line: #e6e3da;
+      --accent: #b94f32;
+      --accent-dark: #943d27;
+      --accent-soft: #f6e8e2;
+      --green: #2f7451;
+      --green-soft: #e6f1e9;
+      --red: #a63d37;
+      --shadow: 0 8px 26px rgba(34, 36, 30, .07);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: max(14px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select { font: inherit; }
+    button { touch-action: manipulation; }
+    .app { width: 100%; max-width: 560px; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 2px 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 14px; color: white; background: var(--accent); font-size: 22px; box-shadow: 0 5px 12px rgba(185,79,50,.22); }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.35px; line-height: 1.15; }
+    .brand-caption { margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: .55px; text-transform: uppercase; }
+    .size-pill { flex: 0 0 auto; border: 1px solid #e8d7ce; border-radius: 999px; padding: 7px 10px; color: var(--accent-dark); background: #fff9f5; font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .card { margin-bottom: 12px; padding: 16px; border: 1px solid rgba(226,223,214,.9); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
+    .connection { display: flex; align-items: center; gap: 12px; }
+    .protocol-field { margin-top: 13px; margin-bottom: 0; }
+    .protocol-note { min-height: 28px; }
+    .offset-note { min-height: 30px; }
+    input:disabled, select:disabled { color: #898d85; background: #f2f1ec; opacity: 1; }
+    .connection-copy { min-width: 0; flex: 1; }
+    .section-label { margin-bottom: 4px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; }
+    .connection-state { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
+    .dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #b6b9b1; }
+    .dot.connected { background: #339563; box-shadow: 0 0 0 4px #e6f1e9; }
+    .dot.error { background: var(--red); }
+    .small-note { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .btn { min-height: 46px; border: 0; border-radius: 13px; padding: 0 15px; color: white; background: var(--accent); font-weight: 800; font-size: 13px; cursor: pointer; transition: transform .08s ease, background .15s ease; }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .43; cursor: not-allowed; }
+    .btn.secondary { border: 1px solid var(--line); color: var(--ink); background: #f7f6f1; }
+    .btn.dark { background: #29312b; }
+    .btn.green { background: var(--green); }
+    .btn.danger { background: #9c3e37; }
+    .btn.full { width: 100%; min-height: 54px; font-size: 15px; }
+    .btn.small { min-height: 39px; padding: 0 12px; font-size: 12px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; margin-bottom: 12px; border-radius: 15px; background: #eae8e0; }
+    .tab { min-height: 44px; border: 0; border-radius: 11px; color: #656960; background: transparent; font-size: 13px; font-weight: 800; }
+    .tab.active { color: var(--accent-dark); background: white; box-shadow: 0 2px 8px rgba(25,28,22,.08); }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; font-size: 16px; font-weight: 850; letter-spacing: -.25px; }
+    .field { margin-bottom: 13px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; margin: 0 0 7px; color: #555b53; font-size: 12px; font-weight: 750; }
+    input, select {
+      display: block;
+      width: 100%;
+      min-height: 49px;
+      border: 1px solid #deded5;
+      border-radius: 12px;
+      outline: none;
+      padding: 0 13px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 16px;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(185,79,50,.1); }
+    input::placeholder { color: #a0a39b; }
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: "⌄"; position: absolute; top: 8px; right: 14px; pointer-events: none; color: #74796f; font-size: 22px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .weight-wrap { position: relative; }
+    .weight-wrap input { padding-right: 56px; font-size: 22px; font-weight: 800; letter-spacing: .2px; }
+    .weight-unit { position: absolute; top: 14px; right: 15px; color: var(--muted); font-size: 14px; font-weight: 750; }
+    .preview-card { padding: 14px; }
+    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+    .preview-head strong { font-size: 13px; }
+    .preview-head span { color: var(--muted); font-size: 10px; }
+    .label-stage { display: flex; justify-content: center; padding: 8px; border-radius: 13px; background: #f0eee8; }
+    #labelPreview { display: block; width: min(100%, 286px); height: auto; aspect-ratio: 29 / 30; border: 1px solid #ddd9ce; background: white; box-shadow: 0 5px 14px rgba(0,0,0,.1); image-rendering: pixelated; }
+    .print-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; margin-top: 12px; }
+    .queue-chip { align-self: stretch; min-width: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 13px; padding: 5px 10px; background: #faf9f5; }
+    .queue-chip strong { font-size: 18px; line-height: 1.15; }
+    .queue-chip span { color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .4px; text-transform: uppercase; }
+    .stream-status { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 13px; padding: 11px 12px; border-radius: 12px; color: #666b63; background: #f4f3ed; font-size: 12px; line-height: 1.4; }
+    .stream-status.active { color: #245c40; background: var(--green-soft); }
+    .stream-status .status-icon { font-size: 16px; line-height: 1.1; }
+    .stream-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+    .voice-box { margin-top: 12px; padding: 13px; border: 1px dashed #d9c9bf; border-radius: 14px; background: #fffaf7; }
+    .voice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .voice-title { font-size: 13px; font-weight: 850; }
+    .voice-box p { margin: 6px 0 0; color: #77766f; font-size: 11px; line-height: 1.45; }
+    .voice-keyword { min-height: 39px; font-size: 14px; }
+    .voice-listening { color: var(--green); font-size: 11px; font-weight: 800; }
+    .voice-diagnostics { margin-top: 12px; border-top: 1px solid #eadfd8; padding-top: 10px; }
+    .voice-diagnostics summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #5e625a; font-size: 12px; font-weight: 800; cursor: pointer; list-style: none; }
+    .voice-diagnostics summary::-webkit-details-marker { display: none; }
+    .voice-diag-summary { margin: 7px 0 0; color: #74776f; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+    .voice-log-toolbar { display: flex; gap: 7px; margin: 9px 0 7px; }
+    .voice-log { max-height: 220px; overflow: auto; padding: 8px; border-radius: 9px; color: #dce8df; background: #202820; font: 10px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-overflow-scrolling: touch; }
+    .voice-log:empty::before { content: "События голосового модуля появятся здесь"; color: #aab6ab; }
+    .voice-log-line { margin: 0 0 3px; }
+    .voice-log-line.error { color: #ffaaa1; }
+    .voice-log-line.warn { color: #f3d28a; }
+    .voice-log-line.success { color: #9de0b0; }
+    .history { margin-top: 12px; }
+    .history-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+    .history-head strong { font-size: 13px; }
+    .history-list { display: grid; gap: 7px; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; background: #f7f6f1; font-size: 12px; }
+    .history-item .desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    .history-item .meta { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .empty-history { padding: 12px; color: var(--muted); text-align: center; font-size: 11px; }
+    .settings { padding-top: 13px; }
+    details summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: #60655d; font-size: 12px; font-weight: 800; list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+    .settings-body { padding-top: 13px; }
+    .settings-body .field { margin-bottom: 10px; }
+    .notice { margin: 0 2px 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .toast { position: fixed; z-index: 20; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); width: calc(100% - 28px); max-width: 520px; transform: translate(-50%, 140%); opacity: 0; transition: transform .22s ease, opacity .22s ease; padding: 13px 15px; border-radius: 13px; color: white; background: #29312b; box-shadow: 0 8px 25px rgba(0,0,0,.2); font-size: 13px; font-weight: 700; line-height: 1.35; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .toast.error { background: #903e37; }
+    .hidden { display: none !important; }
+    @media (min-width: 520px) { body { padding-left: 18px; padding-right: 18px; } .card { padding: 18px; } }
+    @media (max-width: 370px) { .topbar { align-items: flex-start; } .brand-name { font-size: 15px; } .size-pill { font-size: 10px; padding: 6px 8px; } .card { padding: 13px; } .btn { padding-left: 11px; padding-right: 11px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">▤</div>
+        <div>
+          <div class="brand-name">Домашние заготовки</div>
+          <div class="brand-caption">Печать термоэтикеток</div>
+        </div>
+      </div>
+      <div class="size-pill">58 × 60 мм</div>
+    </header>
+
+    <section class="card">
+      <div class="connection">
+        <div class="connection-copy">
+          <div class="section-label">Bluetooth · <span id="protocolCaption">CPCL</span></div>
+          <div class="connection-state"><span id="connectionDot" class="dot"></span><span id="connectionText">Принтер не подключён</span></div>
+          <div class="small-note" id="connectionNote">Сначала выполните сопряжение в настройках Bluetooth телефона</div>
+        </div>
+        <button id="connectBtn" class="btn small">Подключить</button>
+      </div>
+      <div class="field protocol-field">
+        <label for="protocolSelect">Протокол принтера</label>
+        <div class="select-wrap">
+          <select id="protocolSelect">
+            <option value="CPCL" selected>CPCL</option>
+            <option value="TSPL">TSPL / TSPL2</option>
+          </select>
+        </div>
+        <div class="small-note protocol-note" id="protocolNote">CPCL: растровая этикетка, выравнивание по X=0. Для сдвига влево CPCL не имеет универсальной отрицательной коррекции.</div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Режим печати">
+      <button class="tab active" id="singleTab" role="tab" aria-selected="true">Одна этикетка</button>
+      <button class="tab" id="streamTab" role="tab" aria-selected="false">Потоковая печать</button>
+    </div>
+
+    <section class="card">
+      <h2 class="card-title">Продукт</h2>
+      <div class="field">
+        <label for="productType">Вид продукта</label>
+        <div class="select-wrap">
+          <select id="productType">
+            <option value="Говядина">Говядина</option>
+            <option value="Свинина">Свинина</option>
+            <option value="Индейка">Индейка</option>
+            <option value="Курица">Курица</option>
+            <option value="Конина">Конина</option>
+            <option value="Кости">Кости</option>
+            <option value="Перец фаршированный">Перец фаршированный</option>
+            <option value="Клубника">Клубника</option>
+            <option value="Вишня">Вишня</option>
+            <option value="Кабачок">Кабачок</option>
+            <option value="Бульон">Бульон</option>
+            <option value="custom">Пользовательский ввод</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="subtypeField">
+        <label for="productSubtype">Подвид / обработка</label>
+        <div class="select-wrap"><select id="productSubtype"></select></div>
+      </div>
+      <div id="customFields" class="hidden">
+        <div class="field">
+          <label for="customProduct">Название продукта</label>
+          <input id="customProduct" type="text" maxlength="42" placeholder="Например, овощная смесь" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="customSubtype">Подвид или примечание (необязательно)</label>
+          <input id="customSubtype" type="text" maxlength="42" placeholder="Например, с зеленью" autocomplete="off">
+        </div>
+      </div>
+    </section>
+
+    <section id="singlePanel">
+      <section class="card">
+        <div class="field">
+          <label for="singleWeight">Вес</label>
+          <div class="weight-wrap">
+            <input id="singleWeight" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99999" step="1" placeholder="Например, 1350">
+            <span class="weight-unit">грамм</span>
+          </div>
+        </div>
+        <div class="print-row">
+          <button id="singlePrintBtn" class="btn full" disabled>Распечатать этикетку</button>
+          <div class="queue-chip"><strong id="queueCount">0</strong><span>в очереди</span></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="streamPanel" class="hidden">
+      <section class="card">
+        <h2 class="card-title">Быстрая фасовка</h2>
+        <div id="streamStatus" class="stream-status"><span class="status-icon">◉</span><span id="streamStatusText">Поток остановлен. Выберите продукт и запустите режим.</span></div>
+        <div class="stream-controls">
+          <button id="streamStartBtn" class="btn green" disabled>Запустить поток</button>
+          <button id="streamStopBtn" class="btn secondary" disabled>Остановить</button>
+        </div>
+        <div class="field">
+          <label for="streamWeight">Вес следующей порции</label>
+          <div class="weight-wrap">
+            <input id="streamWeight" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99999" step="1" placeholder="Вес в граммах" disabled>
+            <span class="weight-unit">грамм</span>
+          </div>
+        </div>
+        <button id="streamPrintBtn" class="btn full" disabled>Печать и следующий вес ↵</button>
+
+        <div class="voice-box">
+          <div class="voice-top">
+            <div class="voice-title">🎙 Голосовое управление</div>
+            <span id="voiceState" class="voice-listening">Не активно</span>
+          </div>
+          <div class="field" style="margin-bottom:8px">
+            <label for="voiceKeyword">Ключевое слово</label>
+            <input id="voiceKeyword" class="voice-keyword" type="text" value="метка" maxlength="20" autocomplete="off">
+          </div>
+          <button id="voiceBtn" class="btn dark full" disabled>Включить голосовой ввод</button>
+          <p>Команда: «Напечатай <b>метка</b> тысячу триста пятьдесят грамм». Ключевое слово можно изменить. Также распознаются команды «стоп» и «останови поток».</p>
+          <details class="voice-diagnostics" id="voiceDiagnostics" open>
+            <summary><span>Диагностика голосового ввода</span><span id="voiceLogCount">0 событий　＋</span></summary>
+            <div id="voiceDiagnosticsSummary" class="voice-diag-summary">Проверка возможностей браузера ещё не выполнялась.</div>
+            <div class="voice-log-toolbar">
+              <button id="copyVoiceLogBtn" class="btn secondary small" type="button">Копировать журнал</button>
+              <button id="clearVoiceLogBtn" class="btn secondary small" type="button">Очистить</button>
+            </div>
+            <div id="voiceLog" class="voice-log" role="log" aria-live="off"></div>
+          </details>
+        </div>
+      </section>
+    </section>
+
+    <section class="card preview-card">
+      <div class="preview-head"><strong>Предпросмотр этикетки</strong><span id="previewDate">—</span></div>
+      <div class="label-stage"><canvas id="labelPreview" width="464" height="480" aria-label="Предпросмотр печатаемой этикетки"></canvas></div>
+    </section>
+
+    <section class="card history">
+      <div class="history-head"><strong>Последние этикетки</strong><button id="clearHistoryBtn" class="btn secondary small">Очистить</button></div>
+      <div id="historyList" class="history-list"><div class="empty-history">Пока ничего не напечатано</div></div>
+    </section>
+
+    <section class="card settings">
+      <details>
+        <summary><span>Настройки принтера</span><span>＋</span></summary>
+        <div class="settings-body">
+          <div class="grid-2">
+            <div class="field">
+              <label for="dpiSelect">Разрешение</label>
+              <div class="select-wrap">
+                <select id="dpiSelect">
+                  <option value="203" selected>203 dpi · 8 точек/мм</option>
+                  <option value="300">300 dpi · 12 точек/мм</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="baudSelect">Скорость порта</label>
+              <div class="select-wrap">
+                <select id="baudSelect">
+                  <option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="mediaSenseMode">Определение начала этикетки</label>
+            <div class="select-wrap">
+              <select id="mediaSenseMode">
+                <option value="gap" selected>Зазор между этикетками</option>
+                <option value="mark">Чёрная метка</option>
+                <option value="continuous">Непрерывная лента · без датчика</option>
+              </select>
+            </div>
+            <div class="small-note">Режим датчика должен соответствовать типу рулона.</div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="horizontalOffsetMm">Коррекция X (мм)</label>
+              <input id="horizontalOffsetMm" type="number" inputmode="decimal" min="-10" max="10" step="0.1" value="-4.5">
+            </div>
+            <div class="field">
+              <label for="mediaGapMm">Зазор / метка (мм)</label>
+              <input id="mediaGapMm" type="number" inputmode="decimal" min="0" max="25.4" step="0.5" value="2">
+            </div>
+          </div>
+          <div id="offsetNote" class="small-note offset-note">TSPL: отрицательная коррекция отправляется командой SHIFT X,Y. Значение −4,5 мм ≈ −36 точек при 203 dpi.</div>
+          <button id="alignMediaBtn" class="btn secondary full" type="button">Калибровать датчик / выровнять ленту</button>
+          <p id="alignHelp" class="small-note">CPCL: SETFF ищет следующую метку/зазор. TSPL: GAPDETECT или BLINEDETECT запускает калибровку датчика. Это не исправляет механическое положение направляющих.</p>
+          <p class="small-note">Размер этикетки фиксирован: 58 × 60 мм. Выберите разрешение, соответствующее печатающей головке принтера. Скорость RFCOMM зависит от устройства.</p>
+        </div>
+      </details>
+    </section>
+    <p class="notice">Для подключения требуется Chrome с Web Serial, HTTPS и Bluetooth SPP/RFCOMM. Выберите тот язык команд, который поддерживает прошивка принтера: CPCL или TSPL/TSPL2. Автоопределения протокола нет.</p>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const meatTypes = new Set(['Говядина', 'Свинина', 'Индейка', 'Курица', 'Конина']);
+    const meatSubtypes = ['рубленная', 'кусковая', 'фарш'];
+    const brothSubtypes = ['говядина', 'конина', 'свинина'];
+    let port = null;
+    let portOpen = false;
+    let printQueue = [];
+    let isPrinting = false;
+    let streamActive = false;
+    let recognition = null;
+    let voiceActive = false;
+    let voiceWanted = false;
+    let voiceRestartTimer = null;
+    let voiceSessionId = 0;
+    let voiceRecognitionAttempt = 0;
+    let voiceRestartStreak = 0;
+    let voiceLastError = '';
+    let voiceAttemptHadSpeech = false;
+    let voiceCommandBuffer = '';
+    let voiceCommandBufferTimer = null;
+    let voiceCommandBufferUpdatedAt = 0;
+    let lastInterimTranscript = '';
+    const voiceLogItems = [];
+    let toastTimer = null;
+    let activeTab = 'single';
+    const historyItems = [];
+
+    const previewCanvas = $('labelPreview');
+    const previewCtx = previewCanvas.getContext('2d', { alpha: false });
+
+    function notify(message, error = false) {
+      const toast = $('toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', error);
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3100);
+    }
+
+    function setConnection(connected, message, note = '') {
+      $('connectionDot').classList.toggle('connected', connected);
+      $('connectionDot').classList.toggle('error', !connected && /ошиб|потерян/i.test(message));
+      $('connectionText').textContent = message;
+      $('connectionNote').textContent = note;
+      $('connectBtn').textContent = connected ? 'Отключить' : 'Подключить';
+      $('singlePrintBtn').disabled = !connected;
+      $('streamStartBtn').disabled = !connected || streamActive;
+      $('streamStopBtn').disabled = !streamActive;
+      $('streamWeight').disabled = !streamActive;
+      $('streamPrintBtn').disabled = !connected || !streamActive;
+      $('voiceBtn').disabled = !connected || !streamActive || !speechApiAvailable();
+      if ($('alignMediaBtn')) $('alignMediaBtn').disabled = !connected || isPrinting || printQueue.length > 0 || $('mediaSenseMode').value === 'continuous';
+    }
+
+    function speechApiAvailable() {
+      return ('SpeechRecognition' in window) || ('webkitSpeechRecognition' in window);
+    }
+
+    function logVoice(message, level = 'info') {
+      const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+      const entry = { time, level, message: String(message) };
+      voiceLogItems.push(entry);
+      if (voiceLogItems.length > 120) voiceLogItems.shift();
+      const log = $('voiceLog');
+      const line = document.createElement('div');
+      line.className = `voice-log-line ${level}`;
+      line.textContent = `[${time}] ${message}`;
+      log.appendChild(line);
+      while (log.children.length > 120) log.removeChild(log.firstChild);
+      log.scrollTop = log.scrollHeight;
+      $('voiceLogCount').textContent = `${voiceLogItems.length} событий`;
+      const method = level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'info';
+      console[method](`[Voice ${time}] ${message}`);
+    }
+
+    function getVoiceEnvironmentSummary(permissionState = 'не проверено') {
+      const recognitionName = window.SpeechRecognition ? 'SpeechRecognition' : window.webkitSpeechRecognition ? 'webkitSpeechRecognition' : 'нет';
+      return `API: ${recognitionName}; HTTPS: ${window.isSecureContext ? 'да' : 'нет'}; интернет: ${navigator.onLine ? 'есть' : 'нет'}; getUserMedia: ${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'доступен' : 'нет'}; микрофон: ${permissionState}; вкладка: ${document.hidden ? 'скрыта' : 'активна'}`;
+    }
+
+    async function refreshVoiceDiagnostics(writeLog = false) {
+      let permissionState = 'не поддерживается';
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          const permission = await navigator.permissions.query({ name: 'microphone' });
+          permissionState = permission.state;
+          if (!permission.__voiceLogBound) {
+            permission.addEventListener('change', () => {
+              logVoice(`Разрешение микрофона изменилось: ${permission.state}`, permission.state === 'denied' ? 'error' : 'info');
+              $('voiceDiagnosticsSummary').textContent = getVoiceEnvironmentSummary(permission.state);
+            });
+            permission.__voiceLogBound = true;
+          }
+        } catch (error) {
+          permissionState = `проверка недоступна (${error.name || error.message})`;
+        }
+      }
+      const summary = getVoiceEnvironmentSummary(permissionState);
+      $('voiceDiagnosticsSummary').textContent = summary;
+      if (writeLog) logVoice(summary, speechApiAvailable() && window.isSecureContext ? 'success' : 'warn');
+      return permissionState;
+    }
+
+    function selectedProtocol() {
+      return $('protocolSelect').value;
+    }
+
+    function updateProtocolUi() {
+      const protocol = selectedProtocol();
+      const tspl = protocol === 'TSPL';
+      $('protocolCaption').textContent = tspl ? 'TSPL' : 'CPCL';
+      if (tspl) {
+        $('protocolNote').textContent = 'TSPL/TSPL2: сдвиг всего отпечатка задаётся командой SHIFT X,Y. Поддержка SHIFT зависит от модели/прошивки принтера.';
+        $('horizontalOffsetMm').disabled = false;
+        const correctionMm = Number($('horizontalOffsetMm').value);
+        const dpi = $('dpiSelect').value === '300' ? 300 : 203;
+        const correctionDots = Number.isFinite(correctionMm) ? Math.round(correctionMm * dpi / 25.4) : 0;
+        $('offsetNote').textContent = `Для TSPL будет отправлено: SHIFT ${correctionDots},0 (${correctionMm.toLocaleString('ru-RU')} мм; ${dpi} dpi). Отрицательное X сдвигает отпечаток влево.`;
+        $('alignHelp').textContent = 'TSPL: GAPDETECT / BLINEDETECT калибрует датчик носителя. При калибровке принтер протягивает рулон; SHIFT корректирует горизонтальное положение печати.';
+        $('alignMediaBtn').textContent = 'Калибровать датчик TSPL';
+      } else {
+        $('protocolNote').textContent = 'CPCL: печать растра из начала координат X=0. Поле offset в заголовке CPCL допускает только значения 0 и выше; отрицательная коррекция влево универсально не поддерживается.';
+        $('horizontalOffsetMm').disabled = true;
+        $('offsetNote').textContent = 'Коррекция X для CPCL отключена: LEFT задаёт выравнивание поля, но не перемещает начало печати влево. Для компенсации используйте TSPL SHIFT, если принтер его поддерживает.';
+        $('alignHelp').textContent = 'CPCL: SETFF ищет следующую метку/зазор. Эта команда калибрует подачу по вертикали и не исправляет горизонтальный сдвиг. Для горизонтальной поправки нужен поддерживаемый принтером TSPL SHIFT или настройка механики.';
+        $('alignMediaBtn').textContent = 'Выровнять ленту CPCL';
+      }
+      $('alignMediaBtn').disabled = !portOpen || isPrinting || printQueue.length > 0 || $('mediaSenseMode').value === 'continuous';
+    }
+
+    async function connectPrinter() {
+      if (portOpen) {
+        await disconnectPrinter();
+        return;
+      }
+      if (!window.isSecureContext) {
+        notify('Для Bluetooth Serial откройте страницу по HTTPS.', true);
+        setConnection(false, 'Нужно защищённое соединение', 'Опубликуйте страницу на HTTPS-хостинге');
+        return;
+      }
+      if (!('serial' in navigator)) {
+        notify('Web Serial недоступен. Нужен актуальный Chrome для Android с поддержкой Bluetooth Serial.', true);
+        setConnection(false, 'Web Serial не поддерживается', 'Проверьте Chrome 138+ и HTTPS');
+        return;
+      }
+      try {
+        $('connectBtn').disabled = true;
+        setConnection(false, 'Ожидание выбора принтера…', 'Выберите сопряжённое Bluetooth-устройство');
+        // Bluetooth SPP/RFCOMM devices appear in the system serial-port picker.
+        port = await navigator.serial.requestPort();
+        const baudRate = Number($('baudSelect').value);
+        await port.open({ baudRate, bufferSize: 4096 });
+        portOpen = true;
+        port.addEventListener('disconnect', handleDisconnect);
+        setConnection(true, 'Принтер подключён', `Bluetooth Serial · ${baudRate} бод`);
+        notify('Подключение установлено');
+      } catch (error) {
+        port = null;
+        portOpen = false;
+        setConnection(false, 'Не удалось подключиться', error.message || 'Проверьте Bluetooth и принтер');
+        notify(`Ошибка подключения: ${error.message || error}`, true);
+      } finally {
+        $('connectBtn').disabled = false;
+      }
+    }
+
+    async function disconnectPrinter() {
+      stopVoice(false);
+      stopStream();
+      try {
+        if (port && portOpen) await port.close();
+      } catch (error) {
+        console.warn('Port close:', error);
+      }
+      port = null;
+      portOpen = false;
+      setConnection(false, 'Принтер не подключён', 'Сопряжение Bluetooth на телефоне сохранится');
+      notify('Принтер отключён');
+    }
+
+    function handleDisconnect() {
+      portOpen = false;
+      port = null;
+      stopVoice(false);
+      stopStream();
+      setConnection(false, 'Соединение потеряно', 'Проверьте питание принтера и Bluetooth');
+      notify('Соединение с принтером потеряно', true);
+    }
+
+    function updateSubtypes() {
+      const type = $('productType').value;
+      const field = $('subtypeField');
+      const custom = $('customFields');
+      const select = $('productSubtype');
+      select.innerHTML = '';
+      if (type === 'custom') {
+        field.classList.add('hidden');
+        custom.classList.remove('hidden');
+      } else {
+        custom.classList.add('hidden');
+        let values = [];
+        if (meatTypes.has(type)) values = meatSubtypes;
+        else if (type === 'Бульон') values = brothSubtypes;
+        if (values.length) {
+          field.classList.remove('hidden');
+          for (const value of values) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+          }
+        } else {
+          field.classList.add('hidden');
+        }
+      }
+      updatePreview();
+    }
+
+    function getProduct() {
+      const type = $('productType').value;
+      if (type === 'custom') {
+        return {
+          name: $('customProduct').value.trim() || 'Свой продукт',
+          subtype: $('customSubtype').value.trim()
+        };
+      }
+      const subtype = $('subtypeField').classList.contains('hidden') ? '' : $('productSubtype').value;
+      return { name: type, subtype };
+    }
+
+    function formatDate(date = new Date()) {
+      return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+    }
+
+    function fitFont(ctx, text, maxWidth, startSize, minSize, weight = '700') {
+      let size = startSize;
+      while (size > minSize) {
+        ctx.font = `${weight} ${size}px Arial, sans-serif`;
+        if (ctx.measureText(text).width <= maxWidth) break;
+        size -= 1;
+      }
+      ctx.font = `${weight} ${size}px Arial, sans-serif`;
+      return size;
+    }
+
+    function wrapText(ctx, text, maxWidth, fontSize, maxLines = 2) {
+      const words = String(text).split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = '';
+      ctx.font = `700 ${fontSize}px Arial, sans-serif`;
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (ctx.measureText(candidate).width <= maxWidth || !line) line = candidate;
+        else { lines.push(line); line = word; }
+      }
+      if (line) lines.push(line);
+      if (lines.length > maxLines) {
+        const kept = lines.slice(0, maxLines);
+        kept[maxLines - 1] = kept[maxLines - 1].slice(0, Math.max(1, kept[maxLines - 1].length - 1)) + '…';
+        return kept;
+      }
+      return lines;
+    }
+
+    function drawLabel(canvas, product, grams, dateText) {
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const w = canvas.width;
+      const h = canvas.height;
+      const scale = w / 464;
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 464, 480);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(8, 8, 448, 464);
+
+      ctx.fillStyle = '#111';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      const header = 'ДОМАШНИЕ ЗАГОТОВКИ';
+      fitFont(ctx, header, 414, 19, 14, '700');
+      ctx.fillText(header, 232, 43);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(28, 61); ctx.lineTo(436, 61); ctx.stroke();
+
+      const mainLines = wrapText(ctx, product.name, 408, 68, 2);
+      let mainSize = 68;
+      while (mainSize > 38) {
+        ctx.font = `800 ${mainSize}px Arial, sans-serif`;
+        if (mainLines.every(line => ctx.measureText(line).width <= 408)) break;
+        mainSize--;
+      }
+      ctx.font = `800 ${mainSize}px Arial, sans-serif`;
+      const mainStartY = mainLines.length === 1 ? 150 : 112;
+      mainLines.forEach((line, index) => ctx.fillText(line, 232, mainStartY + index * (mainSize + 5)));
+
+      if (product.subtype) {
+        const subtypeLines = wrapText(ctx, product.subtype, 408, 49, 2);
+        let subtypeSize = 49;
+        while (subtypeSize > 29) {
+          ctx.font = `800 ${subtypeSize}px Arial, sans-serif`;
+          if (subtypeLines.every(line => ctx.measureText(line).width <= 408)) break;
+          subtypeSize--;
+        }
+        ctx.font = `800 ${subtypeSize}px Arial, sans-serif`;
+        const subtypeStartY = mainLines.length > 1 ? 232 : 224;
+        if (subtypeLines.length > 1) subtypeSize = Math.min(subtypeSize, 42);
+        ctx.font = `800 ${subtypeSize}px Arial, sans-serif`;
+        const lineGap = subtypeSize + 2;
+        subtypeLines.forEach((line, index) => ctx.fillText(line, 232, subtypeStartY + index * lineGap));
+      }
+
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(28, 292); ctx.lineTo(436, 292); ctx.stroke();
+      const weightText = `${Number(grams || 0).toLocaleString('ru-RU')} г`;
+      fitFont(ctx, weightText, 412, 78, 42, '700');
+      ctx.fillText(weightText, 232, 359);
+
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(72, 393); ctx.lineTo(392, 393); ctx.stroke();
+      ctx.font = '600 25px Arial, sans-serif';
+      ctx.fillText(dateText, 232, 438);
+      ctx.font = '500 14px Arial, sans-serif';
+      ctx.fillText('ДАТА ЗАГОТОВКИ', 232, 457);
+      ctx.restore();
+    }
+
+    function updatePreview() {
+      const product = getProduct();
+      const weight = activeTab === 'stream' ? $('streamWeight').value : $('singleWeight').value;
+      const d = new Date();
+      $('previewDate').textContent = formatDate(d);
+      drawLabel(previewCanvas, product, weight, formatDate(d));
+    }
+
+    function makePrintCanvas(product, grams) {
+      const is300 = $('dpiSelect').value === '300';
+      const dotsPerMm = is300 ? 12 : 8;
+      const width = 58 * dotsPerMm;
+      const height = 60 * dotsPerMm;
+      // EG width is expressed in bytes, so pad the raster to a whole byte.
+      const paddedWidth = Math.ceil(width / 8) * 8;
+      const canvas = document.createElement('canvas');
+      canvas.width = paddedWidth;
+      canvas.height = height;
+      drawLabel(canvas, product, grams, formatDate());
+      return { canvas, width, height, paddedWidth, cpclDpi: is300 ? 300 : 200 };
+    }
+
+    function canvasToEgHex(canvas, paddedWidth, height) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const image = ctx.getImageData(0, 0, paddedWidth, height).data;
+      const byteWidth = paddedWidth / 8;
+      const rows = new Array(height);
+      let offset = 0;
+      for (let y = 0; y < height; y++) {
+        let row = '';
+        for (let bx = 0; bx < byteWidth; bx++) {
+          let byte = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const x = bx * 8 + bit;
+            const i = (y * paddedWidth + x) * 4;
+            const luminance = (image[i] * 299 + image[i + 1] * 587 + image[i + 2] * 114) / 1000;
+            if (luminance < 160) byte |= (0x80 >> bit);
+          }
+          row += byte.toString(16).padStart(2, '0').toUpperCase();
+        }
+        rows[y] = row;
+        offset += row.length;
+      }
+      return rows.join('');
+    }
+
+    function getMediaSenseCommand() {
+      const mode = $('mediaSenseMode').value;
+      if (mode === 'gap') return 'GAP-SENSE';
+      if (mode === 'mark') return 'BAR-SENSE';
+      return '';
+    }
+
+    function makeCpcl(product, grams) {
+      const { canvas, width, height, paddedWidth, cpclDpi } = makePrintCanvas(product, grams);
+      const byteWidth = paddedWidth / 8;
+      const hex = canvasToEgHex(canvas, paddedWidth, height);
+      const mediaSense = getMediaSenseCommand();
+      // CPCL header offset is the horizontal offset from the left edge and is non-negative.
+      // LEFT sets left justification for expanded graphics; EG origin remains X=0, Y=0.
+      // A mechanical leftward correction is not available generically in CPCL label sessions.
+      return `! 0 ${cpclDpi} ${cpclDpi} ${height} 1\r\nPAGE-WIDTH ${width}\r\n${mediaSense ? mediaSense + '\r\n' : ''}LEFT\r\nEG ${byteWidth} ${height} 0 0 ${hex}\r\nFORM\r\nPRINT\r\n`;
+    }
+
+    function canvasToTsplBitmap(canvas, paddedWidth, height) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const rgba = ctx.getImageData(0, 0, paddedWidth, height).data;
+      const rowBytes = paddedWidth / 8;
+      const bitmap = new Uint8Array(rowBytes * height);
+      let out = 0;
+      for (let y = 0; y < height; y++) {
+        for (let bx = 0; bx < rowBytes; bx++) {
+          let value = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const x = bx * 8 + bit;
+            const i = (y * paddedWidth + x) * 4;
+            const luminance = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;
+            if (luminance < 160) value |= (0x80 >> bit);
+          }
+          bitmap[out++] = value;
+        }
+      }
+      return bitmap;
+    }
+
+    function makeTspl(product, grams) {
+      const { canvas, height, paddedWidth } = makePrintCanvas(product, grams);
+      const bitmap = canvasToTsplBitmap(canvas, paddedWidth, height);
+      const dpi = $('dpiSelect').value === '300' ? 300 : 203;
+      const dotsPerMm = dpi / 25.4;
+      const correctionMm = Number($('horizontalOffsetMm').value);
+      if (!Number.isFinite(correctionMm) || correctionMm < -10 || correctionMm > 10) {
+        throw new Error('Коррекция X должна быть от −10 до +10 мм');
+      }
+      const correctionDots = Math.round(correctionMm * dotsPerMm);
+      const mediaMode = $('mediaSenseMode').value;
+      const gapMm = Number($('mediaGapMm').value);
+      if (!Number.isFinite(gapMm) || gapMm < 0 || gapMm > 25.4) {
+        throw new Error('Зазор / метка должен быть от 0 до 25,4 мм');
+      }
+      let sensorCommand;
+      if (mediaMode === 'gap') sensorCommand = `GAP ${gapMm.toFixed(1)} mm,0 mm\r\n`;
+      else if (mediaMode === 'mark') sensorCommand = `BLINE ${gapMm.toFixed(1)} mm,0 mm\r\n`;
+      else sensorCommand = 'GAP 0,0\r\n';
+
+      const header = [
+        'SIZE 58 mm,60 mm',
+        sensorCommand.trimEnd(),
+        'DIRECTION 0,0',
+        'REFERENCE 0,0',
+        `SHIFT ${correctionDots},0`,
+        'OFFSET 0 mm',
+        'CLS',
+        `BITMAP 0,0,${paddedWidth / 8},${height},0,`
+      ].join('\r\n') + '\r\n';
+      const prefix = new TextEncoder().encode(header);
+      const suffix = new TextEncoder().encode('\r\nPRINT 1,1\r\n');
+      const job = new Uint8Array(prefix.length + bitmap.length + suffix.length);
+      job.set(prefix, 0);
+      job.set(bitmap, prefix.length);
+      job.set(suffix, prefix.length + bitmap.length);
+      return job;
+    }
+
+    function makePrinterJob(product, grams) {
+      if (selectedProtocol() === 'TSPL') return makeTspl(product, grams);
+      return new TextEncoder().encode(makeCpcl(product, grams));
+    }
+
+    async function alignMediaToLabelStart() {
+      if (!portOpen) {
+        notify('Сначала подключите принтер', true);
+        return;
+      }
+      const mode = $('mediaSenseMode').value;
+      if (isPrinting || printQueue.length) {
+        notify('Дождитесь окончания печати и опустошения очереди', true);
+        return;
+      }
+      if (mode === 'continuous') {
+        notify('Для непрерывной ленты калибровка датчика не нужна', true);
+        return;
+      }
+
+      let command;
+      if (selectedProtocol() === 'TSPL') {
+        // TSPL2 detects actual media length and gap/black-mark size using the selected sensor.
+        command = mode === 'mark' ? 'BLINEDETECT\r\n' : 'GAPDETECT\r\n';
+      } else {
+        const sensorCommand = mode === 'mark' ? 'BAR-SENSE' : 'GAP-SENSE';
+        // CPCL SETFF advances to the next top-of-form. The value 65 mm is a search limit.
+        command = `!UTILITIES\r\n${sensorCommand}\r\n!IN-MILLIMETERS\r\nSETFF 65 2.5\r\nPRINT\r\n`;
+      }
+
+      $('alignMediaBtn').disabled = true;
+      try {
+        await writePrinterBytes(new TextEncoder().encode(command));
+        notify(selectedProtocol() === 'TSPL' ? 'Команда калибровки TSPL отправлена' : 'Команда выравнивания CPCL отправлена');
+      } catch (error) {
+        notify(`Ошибка калибровки: ${error.message || error}`, true);
+      } finally {
+        $('alignMediaBtn').disabled = !portOpen || $('mediaSenseMode').value === 'continuous' || isPrinting || printQueue.length > 0;
+      }
+    }
+
+    async function writePrinterBytes(bytes) {
+      if (!port || !portOpen || !port.writable) throw new Error('Нет активного соединения с принтером');
+      if (!(bytes instanceof Uint8Array)) throw new TypeError('Данные печати должны быть Uint8Array');
+      const writer = port.writable.getWriter();
+      try {
+        const chunkSize = 4096;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          await writer.write(bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
+        }
+      } finally {
+        writer.releaseLock();
+      }
+    }
+
+    async function writeCpcl(command) {
+      return writePrinterBytes(new TextEncoder().encode(command));
+    }
+
+    function updateQueueCount() { $('queueCount').textContent = String(printQueue.length + (isPrinting ? 1 : 0)); }
+
+    function addHistory(product, grams, source) {
+      const item = { product: `${product.name}${product.subtype ? ' · ' + product.subtype : ''}`, grams, time: new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date()), source };
+      historyItems.unshift(item);
+      if (historyItems.length > 12) historyItems.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = $('historyList');
+      list.innerHTML = '';
+      if (!historyItems.length) {
+        const empty = document.createElement('div'); empty.className = 'empty-history'; empty.textContent = 'Пока ничего не напечатано'; list.appendChild(empty); return;
+      }
+      for (const item of historyItems) {
+        const row = document.createElement('div'); row.className = 'history-item';
+        const desc = document.createElement('span'); desc.className = 'desc'; desc.textContent = `${item.product} · ${Number(item.grams).toLocaleString('ru-RU')} г`;
+        const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = item.time;
+        row.append(desc, meta); list.appendChild(row);
+      }
+    }
+
+    async function processQueue() {
+      if (isPrinting || !portOpen) return;
+      isPrinting = true;
+      updateQueueCount();
+      if ($('alignMediaBtn')) $('alignMediaBtn').disabled = true;
+      while (printQueue.length && portOpen) {
+        const job = printQueue.shift();
+        updateQueueCount();
+        try {
+          const protocol = selectedProtocol();
+          const payload = makePrinterJob(job.product, job.grams);
+          await writePrinterBytes(payload);
+          addHistory(job.product, job.grams, job.source);
+          notify(`${protocol}: ${job.product.name} · ${Number(job.grams).toLocaleString('ru-RU')} г отправлено`);
+        } catch (error) {
+          notify(`Ошибка печати: ${error.message || error}`, true);
+          setConnection(false, 'Ошибка отправки', 'Проверьте соединение и повторите печать');
+          break;
+        }
+      }
+      isPrinting = false;
+      updateQueueCount();
+      if ($('alignMediaBtn')) $('alignMediaBtn').disabled = !portOpen || $('mediaSenseMode').value === 'continuous' || printQueue.length > 0;
+    }
+
+    function enqueuePrint(grams, source) {
+      const value = Number(grams);
+      if (!Number.isInteger(value) || value < 1 || value > 99999) {
+        notify('Введите вес целым числом от 1 до 99999 грамм', true);
+        return false;
+      }
+      if (!portOpen) {
+        notify('Сначала подключите принтер', true);
+        return false;
+      }
+      const product = getProduct();
+      if (!product.name.trim()) {
+        notify('Введите название продукта', true);
+        return false;
+      }
+      printQueue.push({ product, grams: value, source });
+      updateQueueCount();
+      processQueue();
+      return true;
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      $('singleTab').classList.toggle('active', tab === 'single');
+      $('streamTab').classList.toggle('active', tab === 'stream');
+      $('singleTab').setAttribute('aria-selected', String(tab === 'single'));
+      $('streamTab').setAttribute('aria-selected', String(tab === 'stream'));
+      $('singlePanel').classList.toggle('hidden', tab !== 'single');
+      $('streamPanel').classList.toggle('hidden', tab !== 'stream');
+      updatePreview();
+    }
+
+    function startStream() {
+      if (!portOpen) return notify('Сначала подключите принтер', true);
+      streamActive = true;
+      $('streamStatus').classList.add('active');
+      $('streamStatusText').textContent = 'Поток запущен. Вводите вес и нажимайте Enter — этикетка отправится в печать, поле очистится.';
+      $('streamStartBtn').disabled = true;
+      $('streamStopBtn').disabled = false;
+      $('streamWeight').disabled = false;
+      $('streamPrintBtn').disabled = false;
+      updateVoiceButton();
+      $('streamWeight').focus();
+      setConnection(true, 'Принтер подключён', 'Потоковая печать активна');
+    }
+
+    function stopStream() {
+      streamActive = false;
+      $('streamStatus').classList.remove('active');
+      $('streamStatusText').textContent = 'Поток остановлен. Выберите продукт и запустите режим.';
+      $('streamStartBtn').disabled = !portOpen;
+      $('streamStopBtn').disabled = true;
+      $('streamWeight').disabled = true;
+      $('streamPrintBtn').disabled = true;
+      if (voiceWanted) stopVoice(false);
+      $('voiceBtn').disabled = true;
+    }
+
+    function streamPrint() {
+      const value = $('streamWeight').value;
+      if (enqueuePrint(value, 'stream')) {
+        $('streamWeight').value = '';
+        updatePreview();
+        $('streamWeight').focus();
+      }
+    }
+
+    const unitWords = new Map([
+      ['ноль', 0], ['один', 1], ['одна', 1], ['одну', 1], ['одно', 1], ['два', 2], ['две', 2], ['три', 3], ['четыре', 4], ['пять', 5], ['шесть', 6], ['семь', 7], ['восемь', 8], ['девять', 9]
+    ]);
+    const teenWords = new Map([
+      ['десять', 10], ['одиннадцать', 11], ['двенадцать', 12], ['тринадцать', 13], ['четырнадцать', 14], ['пятнадцать', 15], ['шестнадцать', 16], ['семнадцать', 17], ['восемнадцать', 18], ['девятнадцать', 19]
+    ]);
+    const tensWords = new Map([
+      ['двадцать', 20], ['тридцать', 30], ['сорок', 40], ['пятьдесят', 50], ['шестьдесят', 60], ['семьдесят', 70], ['восемьдесят', 80], ['девяносто', 90]
+    ]);
+    const hundredWords = new Map([
+      ['сто', 100], ['двести', 200], ['триста', 300], ['четыреста', 400], ['пятьсот', 500], ['шестьсот', 600], ['семьсот', 700], ['восемьсот', 800], ['девятьсот', 900]
+    ]);
+    const thousandWords = new Set(['тысяча', 'тысячу', 'тысячи', 'тысяч']);
+    const gramWords = new Set(['г', 'гр', 'грамм', 'грамма', 'граммов', 'грамме', 'граммы']);
+
+    function parseRussianWeight(raw) {
+      const cleaned = raw.toLowerCase().replace(/[.,!?;:()]/g, ' ').replace(/ё/g, 'е').trim();
+      // A recognizer can return digit grouping as "1 350" instead of "1350".
+      const grouped = cleaned.match(/(?:^|\s)(\d{1,2})\s+(\d{3})(?=\s|$)/);
+      if (grouped) return Number(grouped[1] + grouped[2]);
+      const tokens = cleaned.split(/\s+/);
+      let total = 0;
+      let current = 0;
+      let sawNumber = false;
+      for (const token of tokens) {
+        if (gramWords.has(token)) break;
+        if (/^\d+$/.test(token)) {
+          current += Number(token);
+          sawNumber = true;
+          continue;
+        }
+        if (thousandWords.has(token)) {
+          total += (current || 1) * 1000;
+          current = 0;
+          sawNumber = true;
+          continue;
+        }
+        if (hundredWords.has(token)) { current += hundredWords.get(token); sawNumber = true; continue; }
+        if (teenWords.has(token)) { current += teenWords.get(token); sawNumber = true; continue; }
+        if (tensWords.has(token)) { current += tensWords.get(token); sawNumber = true; continue; }
+        if (unitWords.has(token)) { current += unitWords.get(token); sawNumber = true; continue; }
+      }
+      return sawNumber ? total + current : NaN;
+    }
+
+    function startVoice() {
+      if (!speechApiAvailable()) {
+        logVoice('Запуск невозможен: Web Speech API не найден в этом браузере', 'error');
+        notify('Распознавание речи недоступно в этом браузере', true);
+        return;
+      }
+      if (!streamActive) {
+        logVoice('Запуск отклонён: сначала нужно запустить потоковую печать', 'warn');
+        notify('Сначала запустите потоковую печать', true);
+        return;
+      }
+      if (!portOpen) {
+        logVoice('Запуск отклонён: принтер не подключён', 'error');
+        notify('Сначала подключите принтер', true);
+        return;
+      }
+      if (voiceWanted) {
+        logVoice('Голосовой режим уже включён');
+        return;
+      }
+
+      voiceWanted = true;
+      voiceRestartStreak = 0;
+      voiceLastError = '';
+      voiceAttemptHadSpeech = false;
+      lastInterimTranscript = '';
+      voiceCommandBuffer = '';
+      voiceCommandBufferUpdatedAt = 0;
+      clearTimeout(voiceCommandBufferTimer);
+      clearTimeout(voiceRestartTimer);
+      voiceSessionId++;
+      logVoice(`Пользователь включил голосовой режим. Язык ru-RU, ключевое слово: «${$('voiceKeyword').value.trim()}»`);
+      logVoice(`User-Agent: ${navigator.userAgent}`);
+      logVoice(`Состояние потока: active=${streamActive}; порт=${portOpen}; вкладка=${document.visibilityState}; online=${navigator.onLine}`);
+      logVoice('Режим распознавания: continuous=true; финальные фрагменты будут объединяться в команду до 7 секунд');
+      refreshVoiceDiagnostics(true);
+      startRecognitionSession(voiceSessionId);
+    }
+
+    function startRecognitionSession(sessionId) {
+      if (!voiceWanted || sessionId !== voiceSessionId || !streamActive || !portOpen || document.hidden) {
+        logVoice('Сессия распознавания не запущена: режим выключен, вкладка скрыта или нет соединения', 'warn');
+        return;
+      }
+      if (recognition) {
+        logVoice('Повторный запуск пропущен: экземпляр распознавания уже активен');
+        return;
+      }
+
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let current;
+      try {
+        current = new Recognition();
+      } catch (error) {
+        logVoice(`Не удалось создать SpeechRecognition: ${error.name || 'Error'}: ${error.message || error}`, 'error');
+        voiceWanted = false;
+        updateVoiceButton();
+        return;
+      }
+
+      const attemptId = ++voiceRecognitionAttempt;
+      recognition = current;
+      voiceAttemptHadSpeech = false;
+      voiceLastError = '';
+      current.lang = 'ru-RU';
+      // continuous=true уменьшает число закрытий сессии после коротких пауз.
+      // Некоторые версии Chrome всё равно вызывают onend — такой случай обрабатывается
+      // контролируемым перезапуском с backoff, а не циклом каждые 350 мс.
+      current.continuous = true;
+      current.interimResults = true;
+      current.maxAlternatives = 3;
+      logVoice(`Вызов recognition.start(), попытка ${attemptId}, режим ${sessionId}`);
+
+      current.onstart = () => {
+        if (recognition !== current) return;
+        voiceActive = true;
+        $('voiceState').textContent = 'Слушаю…';
+        $('voiceState').style.color = 'var(--green)';
+        updateVoiceButton();
+        logVoice(`Событие onstart: браузер начал распознавание (попытка ${attemptId})`, 'success');
+      };
+      current.onaudiostart = () => logVoice(`Событие onaudiostart: аудиозахват начат (попытка ${attemptId})`);
+      current.onaudioend = () => logVoice(`Событие onaudioend: аудиозахват завершён (попытка ${attemptId})`);
+      current.onsoundstart = () => logVoice(`Событие onsoundstart: обнаружен звук (попытка ${attemptId})`);
+      current.onsoundend = () => logVoice(`Событие onsoundend: звук закончился (попытка ${attemptId})`);
+      current.onspeechstart = () => {
+        voiceAttemptHadSpeech = true;
+        logVoice(`Событие onspeechstart: обнаружена речь (попытка ${attemptId})`, 'success');
+      };
+      current.onspeechend = () => logVoice(`Событие onspeechend: речь закончилась (попытка ${attemptId})`);
+      current.onnomatch = (event) => {
+        const alternatives = event.results && event.results.length ? event.results[event.results.length - 1] : null;
+        logVoice(`Событие onnomatch: речь не распознана${alternatives && alternatives[0] ? `; вариант: ${alternatives[0].transcript}` : ''}`, 'warn');
+      };
+      current.onresult = (event) => {
+        if (recognition !== current) return;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const transcript = result[0] && result[0].transcript ? result[0].transcript.trim() : '';
+          const confidence = result[0] && typeof result[0].confidence === 'number' ? result[0].confidence.toFixed(2) : 'н/д';
+          if (!transcript) continue;
+          if (!result.isFinal) {
+            voiceAttemptHadSpeech = true;
+            if (transcript !== lastInterimTranscript) {
+              lastInterimTranscript = transcript;
+              $('voiceState').textContent = `Слышу: ${transcript}`;
+              logVoice(`Промежуточный текст: «${transcript}»`);
+            }
+            continue;
+          }
+          voiceAttemptHadSpeech = true;
+          voiceRestartStreak = 0;
+          voiceLastError = '';
+          lastInterimTranscript = '';
+          logVoice(`Финальный фрагмент: «${transcript}»; confidence=${confidence}`, 'success');
+          appendVoiceTranscript(transcript);
+        }
+      };
+      current.onerror = (event) => {
+        const error = event.error || 'unknown';
+        const detail = event.message ? `; detail=${event.message}` : '';
+        voiceLastError = error;
+        logVoice(`Событие onerror: ${error}${detail} (попытка ${attemptId})`, 'error');
+        $('voiceState').textContent = `Ошибка: ${error}`;
+        const fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(error);
+        if (fatal) {
+          voiceWanted = false;
+          clearTimeout(voiceRestartTimer);
+          updateVoiceButton();
+          const help = error === 'not-allowed' || error === 'service-not-allowed'
+            ? 'Разрешите микрофон для сайта в Chrome и проверьте разрешение приложения Android.'
+            : error === 'audio-capture'
+              ? 'Микрофон недоступен или занят другим приложением.'
+              : 'Браузер или сервис распознавания не поддерживает ru-RU.';
+          notify(`Голосовой ввод: ${error}. ${help}`, true);
+        } else if (error === 'network') {
+          logVoice('Сервис распознавания не ответил: проверю сеть и сделаю повторную попытку с увеличенной задержкой', 'warn');
+          notify('Ошибка сети распознавания речи. Повтор будет выполнен автоматически.', true);
+        } else if (error === 'no-speech') {
+          logVoice('Браузер не обнаружил речь. Это не фатальная ошибка; частота повторных запусков будет снижена.', 'warn');
+        } else if (error === 'aborted') {
+          logVoice('Распознавание прервано браузером; ожидаю onend и проверю, нужен ли повторный запуск.', 'warn');
+        }
+      };
+      current.onend = () => {
+        if (recognition !== current) return;
+        voiceActive = false;
+        recognition = null;
+        logVoice(`Событие onend: попытка ${attemptId} завершена; обнаружена речь=${voiceAttemptHadSpeech}; последняя ошибка=${voiceLastError || 'нет'}`);
+
+        if (voiceWanted && sessionId === voiceSessionId && streamActive && portOpen && !document.hidden) {
+          if (voiceAttemptHadSpeech) {
+            voiceRestartStreak = 0;
+          } else {
+            voiceRestartStreak = Math.min(voiceRestartStreak + 1, 5);
+          }
+          // Не держим бесконечный цикл открытия/закрытия микрофона, если браузер
+          // несколько раз подряд не получил речь. Пользователь может возобновить
+          // прослушивание одной кнопкой; continuous=true остаётся основным режимом.
+          if (!voiceAttemptHadSpeech && voiceRestartStreak >= 4) {
+            voiceWanted = false;
+            clearTimeout(voiceRestartTimer);
+            voiceRestartTimer = null;
+            $('voiceState').textContent = 'Приостановлено: нет речи';
+            $('voiceState').style.color = 'var(--muted)';
+            logVoice('Четыре сессии подряд завершились без распознанной речи. Автоперезапуск остановлен, чтобы не перезапускать микрофон бесконечно. Нажмите «Включить голосовой ввод» для возобновления.', 'warn');
+            updateVoiceButton();
+            return;
+          }
+          let delay;
+          if (voiceLastError === 'network') {
+            delay = Math.min(12000, 3000 * Math.pow(1.7, voiceRestartStreak));
+          } else if (voiceLastError === 'no-speech' || !voiceAttemptHadSpeech) {
+            delay = Math.min(8000, 1200 * Math.pow(1.7, Math.max(0, voiceRestartStreak - 1)));
+          } else {
+            delay = 700;
+          }
+          delay = Math.round(delay);
+          $('voiceState').textContent = `Ожидание микрофона (${(delay / 1000).toFixed(1)} с)…`;
+          logVoice(`Перезапуск распознавания №${attemptId + 1} через ${delay} мс (серия без речи: ${voiceRestartStreak})`);
+          clearTimeout(voiceRestartTimer);
+          voiceRestartTimer = setTimeout(() => {
+            voiceRestartTimer = null;
+            startRecognitionSession(sessionId);
+          }, delay);
+        } else {
+          $('voiceState').textContent = 'Не активно';
+          $('voiceState').style.color = '';
+          updateVoiceButton();
+        }
+      };
+      try {
+        current.start();
+      } catch (error) {
+        if (recognition === current) recognition = null;
+        voiceActive = false;
+        voiceLastError = error.name || 'start-failed';
+        logVoice(`Ошибка при вызове start() (попытка ${attemptId}): ${error.name || 'Error'}: ${error.message || error}`, 'error');
+        if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
+          voiceWanted = false;
+          notify('Chrome запретил доступ к микрофону. Проверьте разрешения сайта.', true);
+          updateVoiceButton();
+        } else {
+          voiceRestartStreak = Math.min(voiceRestartStreak + 1, 5);
+          const delay = Math.min(10000, 1500 * Math.pow(1.7, voiceRestartStreak - 1));
+          logVoice(`Повторный вызов start() через ${Math.round(delay)} мс`);
+          clearTimeout(voiceRestartTimer);
+          voiceRestartTimer = setTimeout(() => {
+            voiceRestartTimer = null;
+            if (voiceWanted && sessionId === voiceSessionId) startRecognitionSession(sessionId);
+          }, delay);
+        }
+      }
+    }
+
+    function normalizeVoiceText(value) {
+      return String(value || '').toLowerCase().replace(/ё/g, 'е')
+        .replace(/[.,!?;:()[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function appendVoiceTranscript(transcript) {
+      const fragment = normalizeVoiceText(transcript);
+      if (!fragment) return;
+
+      const now = Date.now();
+      if (voiceCommandBuffer && now - voiceCommandBufferUpdatedAt > 7000) {
+        logVoice(`Накопленная команда сброшена по таймауту: «${voiceCommandBuffer}»`, 'warn');
+        voiceCommandBuffer = '';
+      }
+
+      voiceCommandBuffer = `${voiceCommandBuffer} ${fragment}`.trim();
+      voiceCommandBufferUpdatedAt = now;
+      logVoice(`Накопленная фраза: «${voiceCommandBuffer}»`);
+
+      const handled = handleVoiceCommand(voiceCommandBuffer);
+      if (handled) {
+        clearTimeout(voiceCommandBufferTimer);
+        voiceCommandBufferTimer = null;
+        voiceCommandBuffer = '';
+        voiceCommandBufferUpdatedAt = 0;
+        return;
+      }
+
+      clearTimeout(voiceCommandBufferTimer);
+      voiceCommandBufferTimer = setTimeout(() => {
+        if (!voiceCommandBuffer) return;
+        logVoice(`Команда не завершена за 7 секунд, накопленный текст очищен: «${voiceCommandBuffer}»`, 'warn');
+        voiceCommandBuffer = '';
+        voiceCommandBufferUpdatedAt = 0;
+        voiceCommandBufferTimer = null;
+      }, 7000);
+    }
+
+    function updateVoiceButton() {
+      $('voiceBtn').textContent = voiceWanted ? 'Выключить микрофон' : 'Включить голосовой ввод';
+      $('voiceBtn').disabled = !portOpen || !streamActive || !speechApiAvailable();
+    }
+
+    function stopVoice(showMessage = true) {
+      voiceWanted = false;
+      clearTimeout(voiceRestartTimer);
+      clearTimeout(voiceCommandBufferTimer);
+      voiceRestartTimer = null;
+      voiceCommandBufferTimer = null;
+      voiceCommandBuffer = '';
+      voiceCommandBufferUpdatedAt = 0;
+      voiceSessionId++;
+      const current = recognition;
+      recognition = null;
+      voiceActive = false;
+      if (current) {
+        try { current.stop(); } catch (error) { logVoice(`Ошибка при остановке распознавания: ${error.message || error}`, 'warn'); }
+      }
+      $('voiceState').textContent = 'Не активно';
+      $('voiceState').style.color = '';
+      updateVoiceButton();
+      logVoice('Голосовой режим выключен пользователем или приложением');
+      if (showMessage) notify('Голосовой ввод выключен');
+    }
+
+    function handleVoiceCommand(transcript) {
+      const normalized = normalizeVoiceText(transcript);
+      const keyword = normalizeVoiceText($('voiceKeyword').value);
+      logVoice(`Разбор накопленной команды: «${normalized}»`);
+
+      const words = normalized.split(' ');
+      if (words.some(word => ['стоп', 'останови', 'остановить'].includes(word)) &&
+          (normalized.includes('поток') || words.includes('стоп'))) {
+        logVoice('Обнаружена голосовая команда остановки потока', 'success');
+        stopStream();
+        notify('Потоковая печать остановлена голосом');
+        return true;
+      }
+
+      if (!keyword) {
+        logVoice('Ключевое слово пустое — команда ожидает настройки', 'warn');
+        return false;
+      }
+
+      const printTokens = ['напечатай', 'напечатать', 'напечатайте', 'печать'];
+      const printIndex = words.findIndex(word => printTokens.includes(word));
+      const keywordIndex = normalized.indexOf(keyword);
+      if (printIndex < 0) {
+        logVoice('Ожидаю начало команды: «напечатай» или «напечатать»');
+        return false;
+      }
+      if (keywordIndex < 0 || keywordIndex < normalized.indexOf(words[printIndex])) {
+        logVoice(`Команда пока неполная: после «${words[printIndex]}» ожидается ключевое слово «${keyword}»`);
+        return false;
+      }
+
+      const afterKeyword = normalized.slice(keywordIndex + keyword.length).trim();
+      logVoice(`Текст после ключевого слова: «${afterKeyword}»`);
+      if (!afterKeyword) {
+        logVoice('Ключевое слово услышано; ожидаю вес в граммах');
+        return false;
+      }
+
+      const grams = parseRussianWeight(afterKeyword);
+      logVoice(`Результат разбора веса: ${Number.isFinite(grams) ? grams + ' г' : 'не удалось распознать'}`, Number.isFinite(grams) ? 'success' : 'warn');
+      if (!Number.isInteger(grams) || grams < 1 || grams > 99999) {
+        // Не сбрасываем буфер сразу: распознаватель может прислать число и единицу
+        // измерения отдельными финальными фрагментами.
+        return false;
+      }
+      if (!streamActive) {
+        logVoice('Вес распознан, но поток уже остановлен — печать отменена', 'warn');
+        notify('Поток остановлен — голосовая команда не напечатана', true);
+        return true;
+      }
+      if (enqueuePrint(grams, 'voice')) {
+        logVoice(`Этикетка для ${grams} г добавлена в очередь печати`, 'success');
+        notify(`Голосовая команда: ${grams} г`);
+        return true;
+      }
+      logVoice('Не удалось добавить этикетку в очередь печати', 'error');
+      return false;
+    }
+
+    async function copyVoiceLog() {
+      const content = voiceLogItems.map(item => `[${item.time}] [${item.level.toUpperCase()}] ${item.message}`).join('\n');
+      if (!content) return notify('Журнал пока пуст');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(content);
+        } else {
+          const textarea = document.createElement('textarea');
+          textarea.value = content;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          textarea.remove();
+        }
+        notify('Журнал скопирован');
+      } catch (error) {
+        logVoice(`Не удалось скопировать журнал: ${error.message || error}`, 'error');
+        notify('Не удалось скопировать журнал', true);
+      }
+    }
+
+    // Events
+    $('connectBtn').addEventListener('click', connectPrinter);
+    $('productType').addEventListener('change', updateSubtypes);
+    $('productSubtype').addEventListener('change', updatePreview);
+    $('customProduct').addEventListener('input', updatePreview);
+    $('customSubtype').addEventListener('input', updatePreview);
+    $('singleWeight').addEventListener('input', updatePreview);
+    $('streamWeight').addEventListener('input', updatePreview);
+    $('singleWeight').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && ! $('singlePrintBtn').disabled) { event.preventDefault(); enqueuePrint($('singleWeight').value, 'single'); }
+    });
+    $('singlePrintBtn').addEventListener('click', () => enqueuePrint($('singleWeight').value, 'single'));
+    $('singleTab').addEventListener('click', () => setTab('single'));
+    $('streamTab').addEventListener('click', () => setTab('stream'));
+    $('streamStartBtn').addEventListener('click', startStream);
+    $('streamStopBtn').addEventListener('click', stopStream);
+    $('streamPrintBtn').addEventListener('click', streamPrint);
+    $('streamWeight').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && streamActive) { event.preventDefault(); streamPrint(); }
+    });
+    $('voiceBtn').addEventListener('click', () => voiceWanted ? stopVoice() : startVoice());
+    $('copyVoiceLogBtn').addEventListener('click', copyVoiceLog);
+    $('clearVoiceLogBtn').addEventListener('click', () => {
+      voiceLogItems.length = 0;
+      $('voiceLog').textContent = '';
+      $('voiceLogCount').textContent = '0 событий';
+      logVoice('Журнал очищен');
+    });
+    $('clearHistoryBtn').addEventListener('click', () => { historyItems.length = 0; renderHistory(); });
+    $('dpiSelect').addEventListener('change', updatePreview);
+    $('protocolSelect').dataset.previousValue = $('protocolSelect').value;
+    $('protocolSelect').addEventListener('change', () => {
+      if (isPrinting || printQueue.length) {
+        notify('Дождитесь завершения очереди перед сменой протокола', true);
+        $('protocolSelect').value = $('protocolSelect').dataset.previousValue || 'CPCL';
+      } else {
+        $('protocolSelect').dataset.previousValue = $('protocolSelect').value;
+      }
+      updateProtocolUi();
+      logVoice(`Выбран протокол принтера: ${selectedProtocol()}`);
+    });
+    $('horizontalOffsetMm').addEventListener('input', updateProtocolUi);
+    $('horizontalOffsetMm').addEventListener('change', () => {
+      const value = Number($('horizontalOffsetMm').value);
+      if (!Number.isFinite(value) || value < -10 || value > 10) {
+        $('horizontalOffsetMm').value = '-4.5';
+        notify('Коррекция X должна быть от −10 до +10 мм', true);
+      }
+      updateProtocolUi();
+    });
+    $('mediaGapMm').addEventListener('change', () => {
+      const value = Number($('mediaGapMm').value);
+      if (!Number.isFinite(value) || value < 0 || value > 25.4) {
+        $('mediaGapMm').value = '2';
+        notify('Зазор / метка должен быть от 0 до 25,4 мм', true);
+      }
+    });
+    $('alignMediaBtn').addEventListener('click', alignMediaToLabelStart);
+    $('mediaSenseMode').addEventListener('change', () => {
+      const mode = $('mediaSenseMode').value;
+      logVoice(`Режим датчика носителя: ${mode}`);
+      $('alignMediaBtn').disabled = !portOpen || isPrinting || printQueue.length > 0 || mode === 'continuous';
+    });
+    $('baudSelect').addEventListener('change', () => {
+      if (portOpen) notify('Скорость изменится после переподключения принтера');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        logVoice('Вкладка перешла в фоновый режим. Android Chrome может остановить распознавание.', 'warn');
+      } else {
+        logVoice('Вкладка снова активна');
+        if (voiceWanted && streamActive && portOpen && !voiceActive && !recognition) {
+          clearTimeout(voiceRestartTimer);
+          voiceRestartTimer = setTimeout(() => startRecognitionSession(voiceSessionId), 400);
+        }
+        refreshVoiceDiagnostics(false);
+      }
+    });
+    window.addEventListener('online', () => logVoice('Сеть восстановлена'));
+    window.addEventListener('offline', () => logVoice('Нет подключения к сети. Web Speech API может не работать.', 'warn'));
+
+    $('alignMediaBtn').disabled = true;
+    updateProtocolUi();
+    refreshVoiceDiagnostics(false);
+
+    if ('serial' in navigator) {
+      navigator.serial.addEventListener('disconnect', handleDisconnect);
+      navigator.serial.getPorts().then(ports => {
+        if (ports.length) $('connectionNote').textContent = 'Ранее разрешённый порт доступен — нажмите «Подключить»';
+      }).catch(() => {});
+    } else {
+      $('connectionNote').textContent = 'Web Serial не обнаружен. Нужен Chrome для Android 138+ и HTTPS';
+    }
+    if (!window.isSecureContext) {
+      $('connectionNote').textContent = 'Для Bluetooth Serial страница должна открываться по HTTPS';
+    }
+    if (!speechApiAvailable()) {
+      $('voiceBtn').textContent = 'Голосовой ввод не поддерживается';
+      logVoice('SpeechRecognition API не обнаружен. Используйте Chrome Android и проверьте поддержку Web Speech API.', 'error');
+    }
+
+    updateSubtypes();
+    setConnection(false, 'Принтер не подключён', $('connectionNote').textContent);
+    setTab('single');
+  })();
+  </script>
+</body>
+</html>
