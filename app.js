@@ -418,6 +418,7 @@
           ? BROTH_SUBTYPES
           : [];
 
+    document.body.classList.toggle('has-custom-product', custom);
     $('customFields').hidden = !custom;
     renderSubtypeChips(values, preferred);
     updatePreview();
@@ -1327,10 +1328,8 @@
     ).format(date);
   }
 
-  function renderHistory() {
-    const list = $('historyList');
+  function renderHistoryInto(list) {
     list.textContent = '';
-    $('clearHistoryBtn').hidden = app.history.length === 0;
 
     if (!app.history.length) {
       const empty = document.createElement('div');
@@ -1357,11 +1356,39 @@
     });
   }
 
+  function renderHistory() {
+    renderHistoryInto($('historyList'));
+    renderHistoryInto($('historyDialogList'));
+
+    const empty = app.history.length === 0;
+    $('clearHistoryBtn').hidden = empty;
+    $('clearHistoryDialogBtn').hidden = empty;
+  }
+
   function clearHistory() {
     app.history.length = 0;
     persistHistory();
     renderHistory();
     notify('История очищена');
+  }
+
+  function openHistoryDialog() {
+    const dialog = $('historyDialog');
+    renderHistory();
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function closeHistoryDialog() {
+    const dialog = $('historyDialog');
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+    } else {
+      dialog.removeAttribute('open');
+    }
   }
 
   function updateCalibrationState() {
@@ -2379,11 +2406,21 @@
     $('printBtn').addEventListener('click', handlePrint);
     $('streamToggleBtn').addEventListener('click', toggleStream);
     $('clearHistoryBtn').addEventListener('click', clearHistory);
+    $('mobileHistoryBtn').addEventListener('click', openHistoryDialog);
+    $('historyCloseBtn').addEventListener('click', closeHistoryDialog);
+    $('historyDoneBtn').addEventListener('click', closeHistoryDialog);
+    $('clearHistoryDialogBtn').addEventListener('click', clearHistory);
+    $('historyDialog').addEventListener('click', (event) => {
+      if (event.target === $('historyDialog')) closeHistoryDialog();
+    });
 
     // Voice
     $('voiceToggleBtn').addEventListener('click', () => {
       if (voiceWanted) stopVoice();
       else startVoice();
+    });
+    $('voiceCloseBtn').addEventListener('click', () => {
+      $('voiceCard').open = false;
     });
     $('voiceProductOverride').addEventListener('change', () => {
       saveSettings();

@@ -88,6 +88,9 @@
           <span class="status-dot" id="headerDot" aria-hidden="true"></span>
           <span class="device-chip-text" id="headerDeviceText">Принтер не подключён</span>
         </button>
+        <button class="icon-button mobile-history-btn" id="mobileHistoryBtn" type="button" aria-label="Последние этикетки" title="Последние этикетки">
+          <svg class="icon" viewBox="0 0 24 24"><use href="#i-clock"></use></svg>
+        </button>
         <button class="icon-button" id="settingsBtn" type="button" aria-label="Настройки принтера" title="Настройки принтера">
           <svg class="icon" viewBox="0 0 24 24"><use href="#i-gear"></use></svg>
         </button>
@@ -352,6 +355,10 @@
               <svg class="icon voice-chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
             </summary>
             <div class="voice-body">
+              <div class="voice-sheet-head">
+                <strong class="voice-sheet-title">Голосовое управление</strong>
+                <button class="text-btn voice-close" id="voiceCloseBtn" type="button">Свернуть</button>
+              </div>
               <button class="btn btn-ghost btn-block" id="voiceToggleBtn" type="button">Включить микрофон</button>
               <p class="field-help">Скажите: «Напечатай тысячу триста пятьдесят грамм».</p>
               <label class="check-row">
@@ -520,6 +527,25 @@
     <div class="dialog-actions">
       <span class="dialog-note">Применяется сразу</span>
       <button class="btn btn-primary" id="settingsDoneBtn" type="button">Готово</button>
+    </div>
+  </dialog>
+
+  <dialog class="settings-dialog history-dialog" id="historyDialog" aria-labelledby="historyDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">История</p>
+        <h2 id="historyDialogTitle">Последние этикетки</h2>
+      </div>
+      <button class="icon-button" id="historyCloseBtn" type="button" aria-label="Закрыть историю">
+        <svg class="icon" viewBox="0 0 24 24"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="history-list" id="historyDialogList"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="text-btn" id="clearHistoryDialogBtn" type="button" hidden>Очистить</button>
+      <button class="btn btn-primary" id="historyDoneBtn" type="button">Готово</button>
     </div>
   </dialog>
 
