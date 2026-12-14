@@ -330,7 +330,7 @@
             <p class="field-error" id="weightError" role="alert" hidden></p>
           </section>
 
-          <div class="print-actions">
+          <div class="print-actions" id="printActions">
             <button class="btn btn-primary btn-print" id="printBtn" type="button">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-printer"></use></svg>
               <span id="printBtnLabel">Печать</span>
@@ -548,6 +548,14 @@
       <button class="btn btn-primary" id="historyDoneBtn" type="button">Готово</button>
     </div>
   </dialog>
+
+  <div class="mobile-print-dock" id="mobilePrintDock" hidden>
+    <button class="btn btn-primary btn-print" id="mobilePrintBtn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-printer"></use></svg>
+      <span id="mobilePrintBtnLabel">Печать</span>
+      <kbd class="key-hint" aria-hidden="true">Enter</kbd>
+    </button>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="stepAnnouncement" class="sr-only" aria-live="polite"></div>

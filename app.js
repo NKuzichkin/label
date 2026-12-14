@@ -71,6 +71,8 @@
   let lastInterimTranscript = '';
   let toastTimer = null;
   let settingsStatusTimer = null;
+  let dockRaf = 0;
+  let dockHideTimer = null;
 
   /* ------------------------------------------------------------------
      Storage and settings
@@ -705,6 +707,10 @@
     if (app.step === 3 && step !== 3) {
       app.streamActive = false;
       stopVoice(false);
+      ['weightInput', 'customProduct', 'customSubtype'].forEach((id) => {
+        const field = $(id);
+        if (field) field.blur();
+      });
     }
 
     app.step = step;
@@ -722,6 +728,7 @@
     }
 
     updateStepper();
+    scheduleMobilePrintDock();
 
     if (options.announce !== false) {
       $('stepAnnouncement').textContent = `Шаг ${step} из 3. ${STEP_INFO[step].label}. ${STEP_INFO[step].announcement}`;
@@ -784,7 +791,76 @@
     $('printBtn').disabled = !app.portOpen ||
       (app.mode === 'stream' && !app.streamActive);
     $('printBtn').setAttribute('aria-busy', app.isPrinting ? 'true' : 'false');
+
+    $('mobilePrintBtnLabel').textContent = $('printBtnLabel').textContent;
+    $('mobilePrintBtn').disabled = $('printBtn').disabled;
+    $('mobilePrintBtn').setAttribute('aria-busy', app.isPrinting ? 'true' : 'false');
+
     updateCalibrationState();
+  }
+
+  function setMobilePrintDockVisible(visible) {
+    $('mobilePrintDock').hidden = !visible;
+    $('printActions').inert = visible;
+
+    if (visible) $('printActions').setAttribute('aria-hidden', 'true');
+    else $('printActions').removeAttribute('aria-hidden');
+  }
+
+  function getKeyboardInset() {
+    if (!window.visualViewport) return 0;
+    return Math.max(
+      0,
+      Math.round(window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop)
+    );
+  }
+
+  function updateMobilePrintDock() {
+    const keyboardInset = getKeyboardInset();
+    document.documentElement.style.setProperty('--keyboard-inset', `${keyboardInset}px`);
+
+    const mobile = window.matchMedia('(max-width: 680px)').matches;
+    const active = document.activeElement;
+    const editing = !!(active && active.closest('#step3') && active.matches('input[type="text"]'));
+    const show = mobile && app.step === 3 && (keyboardInset > 120 || editing);
+
+    if (show) {
+      clearTimeout(dockHideTimer);
+      dockHideTimer = null;
+      setMobilePrintDockVisible(true);
+      return;
+    }
+
+    if (app.step !== 3) {
+      clearTimeout(dockHideTimer);
+      dockHideTimer = null;
+      setMobilePrintDockVisible(false);
+      return;
+    }
+
+    if ($('mobilePrintDock').hidden) {
+      setMobilePrintDockVisible(false);
+      return;
+    }
+
+    if (!dockHideTimer) {
+      dockHideTimer = setTimeout(() => {
+        dockHideTimer = null;
+        const activeNow = document.activeElement;
+        const editingNow = !!(activeNow && activeNow.closest('#step3') && activeNow.matches('input[type="text"]'));
+        if (app.step !== 3 || (!editingNow && getKeyboardInset() <= 120)) {
+          setMobilePrintDockVisible(false);
+        }
+      }, 220);
+    }
+  }
+
+  function scheduleMobilePrintDock() {
+    if (dockRaf) return;
+    dockRaf = requestAnimationFrame(() => {
+      dockRaf = 0;
+      updateMobilePrintDock();
+    });
   }
 
   function toggleStream() {
@@ -2404,6 +2480,7 @@
       if (!event.repeat) handlePrint();
     });
     $('printBtn').addEventListener('click', handlePrint);
+    $('mobilePrintBtn').addEventListener('click', handlePrint);
     $('streamToggleBtn').addEventListener('click', toggleStream);
     $('clearHistoryBtn').addEventListener('click', clearHistory);
     $('mobileHistoryBtn').addEventListener('click', openHistoryDialog);
@@ -2533,6 +2610,15 @@
     window.addEventListener('online', () => logVoice('Сеть восстановлена'));
     window.addEventListener('offline', () => logVoice('Нет подключения к сети. Web Speech API может не работать.', 'warn'));
     window.addEventListener('pagehide', persistSettingsNow);
+
+    window.addEventListener('resize', scheduleMobilePrintDock);
+    document.addEventListener('focusin', scheduleMobilePrintDock);
+    document.addEventListener('focusout', () => setTimeout(scheduleMobilePrintDock, 120));
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleMobilePrintDock);
+      window.visualViewport.addEventListener('scroll', scheduleMobilePrintDock);
+    }
   }
 
   /* ------------------------------------------------------------------
@@ -2563,6 +2649,7 @@
     updateVoiceButton();
     refreshVoiceDiagnostics(false);
     persistSettingsNow();
+    updateMobilePrintDock();
     setupSerial();
   }
 
