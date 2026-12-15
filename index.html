@@ -273,7 +273,13 @@
               <span class="status-dot" id="streamDot" aria-hidden="true"></span>
               <span id="streamStatusText">Поток активен</span>
             </div>
-            <button class="text-btn" id="streamToggleBtn" type="button">Пауза</button>
+            <div class="stream-actions">
+              <button class="stream-mic-btn" id="quickVoiceToggleBtn" type="button" aria-label="Включить микрофон" aria-pressed="false" title="Включить микрофон">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"></use></svg>
+                <span>Микрофон</span>
+              </button>
+              <button class="text-btn" id="streamToggleBtn" type="button">Пауза</button>
+            </div>
           </div>
 
           <section class="form-card" aria-labelledby="productHeading">

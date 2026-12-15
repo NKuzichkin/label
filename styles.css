@@ -1556,6 +1556,65 @@ input[type="checkbox"]:focus-visible {
   min-width: 0;
 }
 
+.stream-status > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.stream-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--green-line);
+  border-radius: 999px;
+  color: var(--green-dark);
+  background: rgba(255, 253, 248, 0.72);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.stream-mic-btn .icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.9;
+}
+
+.stream-mic-btn:hover:not(:disabled) {
+  border-color: var(--green);
+  background: var(--paper-strong);
+}
+
+.stream-mic-btn.is-active {
+  border-color: var(--accent);
+  color: var(--paper);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(182, 79, 50, 0.14);
+}
+
+.stream-mic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stream-strip.is-paused .stream-mic-btn:not(.is-active) {
+  border-color: var(--amber-line);
+  color: var(--amber);
+}
+
 .stream-strip .text-btn {
   flex: 0 0 auto;
   min-height: 32px;
@@ -3000,6 +3059,22 @@ input[type="checkbox"]:focus-visible {
   .stream-strip .text-btn {
     min-height: 28px;
     font-size: 10px;
+  }
+
+  .stream-actions {
+    gap: 6px;
+  }
+
+  .stream-mic-btn {
+    gap: 4px;
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .stream-mic-btn .icon {
+    width: 14px;
+    height: 14px;
   }
 
   .voice-card {

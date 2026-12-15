@@ -2015,13 +2015,21 @@
 
   function updateVoiceButton() {
     const supported = speechApiAvailable();
-    $('voiceToggleBtn').textContent = voiceWanted ? 'Выключить микрофон' : 'Включить микрофон';
-    $('voiceToggleBtn').disabled = !supported || !app.portOpen || !app.streamActive;
+    const disabled = !supported || !app.portOpen || !app.streamActive;
+    const toggle = $('voiceToggleBtn');
+    const quickToggle = $('quickVoiceToggleBtn');
+    toggle.textContent = voiceWanted ? 'Выключить микрофон' : 'Включить микрофон';
+    toggle.disabled = disabled;
+    quickToggle.disabled = disabled;
+    quickToggle.classList.toggle('is-active', voiceWanted);
+    quickToggle.setAttribute('aria-pressed', voiceWanted ? 'true' : 'false');
+    quickToggle.setAttribute('aria-label', voiceWanted ? 'Выключить микрофон' : 'Включить микрофон');
+    quickToggle.title = voiceWanted ? 'Выключить микрофон' : 'Включить микрофон';
     $('voiceSupportNote').hidden = supported;
     if (!supported) setVoiceState('Недоступно в браузере', 'error');
   }
 
-  function startVoice() {
+  function startVoice(options = {}) {
     if (!speechApiAvailable()) {
       logVoice('Запуск невозможен: Web Speech API не найден в этом браузере', 'error');
       notify('Распознавание речи недоступно в этом браузере', true);
@@ -2050,7 +2058,7 @@
     clearTimeout(voiceRestartTimer);
     voiceSessionId++;
 
-    $('voiceCard').open = true;
+    if (options.openCard !== false) $('voiceCard').open = true;
     logVoice('Пользователь включил голосовой режим. Язык ru-RU, команда запуска: «напечатай».');
     logVoice(`Изменение продукта голосом: ${$('voiceProductOverride').checked ? 'разрешено' : 'запрещено'}`);
     logVoice(`User-Agent: ${navigator.userAgent}`);
@@ -2691,6 +2699,10 @@
     $('voiceToggleBtn').addEventListener('click', () => {
       if (voiceWanted) stopVoice();
       else startVoice();
+    });
+    $('quickVoiceToggleBtn').addEventListener('click', () => {
+      if (voiceWanted) stopVoice();
+      else startVoice({ openCard: false });
     });
     $('voiceCloseBtn').addEventListener('click', () => {
       $('voiceCard').open = false;
