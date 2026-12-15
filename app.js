@@ -74,6 +74,7 @@
   let dockRaf = 0;
   let dockHideTimer = null;
   let feedbackAudioContext = null;
+  let speechFeedbackRequest = 0;
 
   /* ------------------------------------------------------------------
      Storage and settings
@@ -1865,26 +1866,80 @@
     }
   }
 
+  function selectRussianSpeechVoice(synth) {
+    if (!synth || typeof synth.getVoices !== 'function') return null;
+    const voices = synth.getVoices() || [];
+    const russian = voices.filter((voice) => /^ru(?:[-_]|$)/i.test(voice.lang || ''));
+    if (!russian.length) return null;
+
+    const score = (voice) => {
+      const name = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
+      let value = 0;
+      if (/natural|neural|premium|enhanced/.test(name)) value += 60;
+      if (/google/.test(name)) value += 50;
+      if (/yandex|alena|alyona|milena|svetlana|dmitry|pavel/.test(name)) value += 25;
+      if (voice.localService === false) value += 10;
+      if (voice.default) value += 2;
+      if (/irina|ekaterina|elena|espeak/.test(name)) value -= 15;
+      return value;
+    };
+
+    return russian.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+
   function speakVoiceFeedback(text) {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       logVoice('Голосовое оповещение недоступно: Speech Synthesis API не поддерживается', 'warn');
       return;
     }
-    try {
-      if (typeof window.speechSynthesis.cancel === 'function') {
-        window.speechSynthesis.cancel();
+
+    const synth = window.speechSynthesis;
+    const requestId = ++speechFeedbackRequest;
+
+    const speak = (voice) => {
+      if (requestId !== speechFeedbackRequest) return;
+      try {
+        if (typeof synth.cancel === 'function') synth.cancel();
+        const utterance = new window.SpeechSynthesisUtterance(text);
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice && voice.lang ? voice.lang : 'ru-RU';
+        utterance.rate = 1.04;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+        utterance.onerror = (event) => {
+          logVoice(`Ошибка голосового оповещения: ${event.error || 'unknown'}`, 'warn');
+        };
+        synth.speak(utterance);
+        logVoice(`Голосовое оповещение${voice ? ` (${voice.name})` : ''}: «${text}»`);
+      } catch (error) {
+        logVoice(`Не удалось запустить голосовое оповещение: ${error.message || error}`, 'warn');
       }
-      const utterance = new window.SpeechSynthesisUtterance(text);
-      utterance.lang = 'ru-RU';
-      utterance.rate = 1;
-      utterance.volume = 1;
-      utterance.onerror = (event) => {
-        logVoice(`Ошибка голосового оповещения: ${event.error || 'unknown'}`, 'warn');
+    };
+
+    const voices = typeof synth.getVoices === 'function' ? (synth.getVoices() || []) : [];
+    const initialVoice = selectRussianSpeechVoice(synth);
+    if (initialVoice || voices.length > 0) {
+      speak(initialVoice);
+      return;
+    }
+
+    if (typeof synth.addEventListener === 'function') {
+      let settled = false;
+      let timer = null;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        synth.removeEventListener('voiceschanged', onVoicesChanged);
+        speak(selectRussianSpeechVoice(synth));
       };
-      window.speechSynthesis.speak(utterance);
-      logVoice(`Голосовое оповещение: «${text}»`);
-    } catch (error) {
-      logVoice(`Не удалось запустить голосовое оповещение: ${error.message || error}`, 'warn');
+      const onVoicesChanged = () => {
+        if (selectRussianSpeechVoice(synth)) finish();
+      };
+      synth.addEventListener('voiceschanged', onVoicesChanged);
+      timer = setTimeout(finish, 400);
+    } else {
+      speak(null);
     }
   }
 
@@ -2528,7 +2583,7 @@
         `Этикетка «${activeProduct.name}${activeProduct.subtype ? ' · ' + activeProduct.subtype : ''}», ${grams} г добавлена в очередь`,
         'success'
       );
-      speakVoiceFeedback(`Команда распознана: ${grams} грамм`);
+      speakVoiceFeedback(`Кома\u0301нда распо\u0301знана: ${grams} грамм`);
       return true;
     }
 
