@@ -4,8 +4,9 @@
   const $ = (id) => document.getElementById(id);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const SETTINGS_KEY = 'home-labels.settings.v2';
-  const LEGACY_SETTINGS_KEY = 'home-labels.settings.v1';
+  const SETTINGS_KEY = 'home-labels.settings.v3';
+  const LEGACY_SETTINGS_KEY = 'home-labels.settings.v2';
+  const LEGACY_SETTINGS_KEY_V1 = 'home-labels.settings.v1';
   const HISTORY_KEY = 'home-labels.history.v1';
   const MAX_WEIGHT = 99999;
 
@@ -102,7 +103,7 @@
 
   function defaultSettings() {
     return {
-      version: 2,
+      version: 3,
       protocol: 'CPCL',
       baud: 115200,
       widthMm: 52,
@@ -115,7 +116,7 @@
       productSubtype: 'рубленная',
       customProduct: '',
       customSubtype: '',
-      voiceProductOverride: false,
+      voiceProductOverride: true,
       autoReconnect: true,
       lastMode: 'single',
       modePicked: false
@@ -165,11 +166,13 @@
     const modePicked = raw.modePicked === true || raw.modePicked === 'true' ||
       (raw.modePicked === undefined && hasStoredMode);
 
-    const voiceProductOverride = raw.voiceProductOverride === true || raw.voiceProductOverride === 'true';
+    const voiceProductOverride = raw.version === 3 && raw.voiceProductOverride !== undefined
+      ? raw.voiceProductOverride === true || raw.voiceProductOverride === 'true'
+      : defaults.voiceProductOverride;
     const autoReconnect = !(raw.autoReconnect === false || raw.autoReconnect === 'false');
 
     return {
-      version: 2,
+      version: 3,
       protocol,
       baud,
       widthMm,
@@ -192,8 +195,10 @@
   function readSettings() {
     const saved = readJson(SETTINGS_KEY);
     if (saved && typeof saved === 'object') return normalizeSettings(saved);
-    const legacy = readJson(LEGACY_SETTINGS_KEY);
-    if (legacy && typeof legacy === 'object') return normalizeSettings(legacy);
+    const legacyV2 = readJson(LEGACY_SETTINGS_KEY);
+    if (legacyV2 && typeof legacyV2 === 'object') return normalizeSettings(legacyV2);
+    const legacyV1 = readJson(LEGACY_SETTINGS_KEY_V1);
+    if (legacyV1 && typeof legacyV1 === 'object') return normalizeSettings(legacyV1);
     return defaultSettings();
   }
 
@@ -234,7 +239,7 @@
     const heightMm = area.valid ? area.heightMm : app.lastValidArea.heightMm;
 
     return {
-      version: 2,
+      version: 3,
       protocol: selectedProtocol(),
       baud: getBaud(),
       widthMm,
@@ -547,22 +552,9 @@
     ctx.scale(scale, scale);
 
     ctx.strokeStyle = '#111';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(8, 8, 448, 464);
-
     ctx.fillStyle = '#111';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-
-    const header = 'ДОМАШНИЕ ЗАГОТОВКИ';
-    fitFont(ctx, header, 414, 19, 14, '700');
-    ctx.fillText(header, 232, 43);
-
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(28, 61);
-    ctx.lineTo(436, 61);
-    ctx.stroke();
 
     const mainLines = wrapText(ctx, product.name, 408, 68, 2);
     let mainSize = 68;
@@ -572,7 +564,7 @@
       mainSize -= 1;
     }
     ctx.font = `800 ${mainSize}px Arial, sans-serif`;
-    const mainStartY = mainLines.length === 1 ? 150 : 112;
+    const mainStartY = mainLines.length === 1 ? 128 : 90;
     mainLines.forEach((line, index) => {
       ctx.fillText(line, 232, mainStartY + index * (mainSize + 5));
     });
@@ -586,7 +578,7 @@
         subtypeSize -= 1;
       }
       ctx.font = `800 ${subtypeSize}px Arial, sans-serif`;
-      const subtypeStartY = mainLines.length > 1 ? 232 : 224;
+      const subtypeStartY = mainLines.length > 1 ? 210 : 202;
       if (subtypeLines.length > 1) subtypeSize = Math.min(subtypeSize, 42);
       ctx.font = `800 ${subtypeSize}px Arial, sans-serif`;
       const lineGap = subtypeSize + 2;
@@ -615,8 +607,6 @@
 
     ctx.font = '600 25px Arial, sans-serif';
     ctx.fillText(dateText, 232, 438);
-    ctx.font = '500 14px Arial, sans-serif';
-    ctx.fillText('ДАТА ЗАГОТОВКИ', 232, 457);
     ctx.restore();
   }
 
@@ -2025,6 +2015,11 @@
     quickToggle.setAttribute('aria-pressed', voiceWanted ? 'true' : 'false');
     quickToggle.setAttribute('aria-label', voiceWanted ? 'Выключить микрофон' : 'Включить микрофон');
     quickToggle.title = voiceWanted ? 'Выключить микрофон' : 'Включить микрофон';
+    const override = $('voiceProductOverride');
+    const overrideOption = $('voiceOverrideOption');
+    override.disabled = !voiceWanted;
+    overrideOption.classList.toggle('is-disabled', !voiceWanted);
+    overrideOption.title = voiceWanted ? '' : 'Включите микрофон, чтобы менять продукт голосом';
     $('voiceSupportNote').hidden = supported;
     if (!supported) setVoiceState('Недоступно в браузере', 'error');
   }

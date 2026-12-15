@@ -269,17 +269,23 @@
           <div class="inline-alert" id="printError" role="alert" hidden></div>
 
           <div class="stream-strip" id="streamStrip" hidden>
-            <div class="stream-status">
-              <span class="status-dot" id="streamDot" aria-hidden="true"></span>
-              <span id="streamStatusText">Поток активен</span>
+            <div class="stream-strip-row">
+              <div class="stream-status">
+                <span class="status-dot" id="streamDot" aria-hidden="true"></span>
+                <span id="streamStatusText">Поток активен</span>
+              </div>
+              <div class="stream-actions">
+                <button class="stream-mic-btn" id="quickVoiceToggleBtn" type="button" aria-label="Включить микрофон" aria-pressed="false" title="Включить микрофон">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"></use></svg>
+                  <span>Микрофон</span>
+                </button>
+                <button class="stream-pause-btn" id="streamToggleBtn" type="button">Пауза</button>
+              </div>
             </div>
-            <div class="stream-actions">
-              <button class="stream-mic-btn" id="quickVoiceToggleBtn" type="button" aria-label="Включить микрофон" aria-pressed="false" title="Включить микрофон">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"></use></svg>
-                <span>Микрофон</span>
-              </button>
-              <button class="text-btn" id="streamToggleBtn" type="button">Пауза</button>
-            </div>
+            <label class="check-row stream-option is-disabled" id="voiceOverrideOption">
+              <input id="voiceProductOverride" type="checkbox" checked disabled>
+              <span>Разрешить менять продукт голосом</span>
+            </label>
           </div>
 
           <section class="form-card" aria-labelledby="productHeading">
@@ -367,10 +373,6 @@
               </div>
               <button class="btn btn-ghost btn-block" id="voiceToggleBtn" type="button">Включить микрофон</button>
               <p class="field-help">Скажите: «Напечатай тысячу триста пятьдесят грамм». С галочкой можно назвать продукт: «Напечатай черемуха вяленая 500 грамм».</p>
-              <label class="check-row">
-                <input id="voiceProductOverride" type="checkbox">
-                <span>Разрешить менять продукт голосом</span>
-              </label>
               <p class="voice-support-note" id="voiceSupportNote" hidden>Голосовой ввод недоступен в этом браузере.</p>
 
               <details class="diagnostics" id="voiceDiagnostics">
