@@ -2252,6 +2252,52 @@
     return sawNumber ? total + current : NaN;
   }
 
+  function isVoiceNumberToken(token) {
+    return /^\d+$/.test(token) ||
+      unitWords.has(token) ||
+      teenWords.has(token) ||
+      tensWords.has(token) ||
+      hundredWords.has(token) ||
+      thousandWords.has(token);
+  }
+
+  function isVoiceWeightPhrase(text) {
+    const tokens = normalizeVoiceText(text).split(' ').filter(Boolean);
+    return tokens.length > 0 &&
+      tokens.every((token) => isVoiceNumberToken(token) || gramWords.has(token));
+  }
+
+  function splitVoiceProductAndWeight(text) {
+    const tokens = normalizeVoiceText(text).split(' ').filter(Boolean);
+    let end = tokens.length;
+    while (end > 0 && gramWords.has(tokens[end - 1])) end--;
+
+    let start = end;
+    while (start > 0 && isVoiceNumberToken(tokens[start - 1])) start--;
+    if (start === end) return null;
+
+    return {
+      productText: tokens.slice(0, start).join(' ').trim(),
+      weightText: tokens.slice(start).join(' ').trim()
+    };
+  }
+
+  function parseVoiceCustomProduct(text) {
+    const split = splitVoiceProductAndWeight(text);
+    if (!split || !split.productText || !isVoiceWeightPhrase(split.weightText)) return null;
+
+    const clippedName = split.productText.slice(0, 42);
+    return {
+      type: 'custom',
+      subtype: '',
+      customProduct: capitalize(clippedName),
+      customSubtype: '',
+      remainder: split.weightText,
+      matchedPhrase: split.productText,
+      truncated: split.productText.length > clippedName.length
+    };
+  }
+
   function parseVoiceProductPrefix(text) {
     const input = normalizeVoiceText(text);
     const typeAliases = [
@@ -2313,14 +2359,27 @@
 
   function applyVoiceProduct(productRequest) {
     if (!productRequest) return false;
-    const previousSubtype = getSubtype();
-    $('productType').value = productRequest.type;
-    const preferredSubtype = productRequest.subtype || previousSubtype;
-    updateSubtypes(preferredSubtype);
+
+    if (productRequest.type === 'custom') {
+      const customProduct = String(productRequest.customProduct || '').trim().slice(0, 42);
+      if (!customProduct) return false;
+      const customSubtype = String(productRequest.customSubtype || '').trim().slice(0, 42);
+      $('productType').value = 'custom';
+      $('customProduct').value = customProduct;
+      $('customSubtype').value = customSubtype;
+      updateSubtypes('');
+    } else {
+      const previousSubtype = getSubtype();
+      $('productType').value = productRequest.type;
+      const preferredSubtype = productRequest.subtype || previousSubtype;
+      updateSubtypes(preferredSubtype);
+    }
+
     updatePreview();
     saveSettings();
+    const activeProduct = getProduct();
     logVoice(
-      `Продукт изменён голосом: ${productRequest.type}${getSubtype() ? ' · ' + getSubtype() : ''}`,
+      `Продукт изменён голосом: ${activeProduct.name}${activeProduct.subtype ? ' · ' + activeProduct.subtype : ''}`,
       'success'
     );
     return true;
@@ -2361,10 +2420,19 @@
     let weightText = afterWake;
 
     if ($('voiceProductOverride').checked) {
-      productRequest = parseVoiceProductPrefix(afterWake);
-      if (productRequest) {
+      const prefixRequest = parseVoiceProductPrefix(afterWake);
+      if (prefixRequest && (prefixRequest.remainder === '' || isVoiceWeightPhrase(prefixRequest.remainder))) {
+        productRequest = prefixRequest;
         weightText = productRequest.remainder;
         logVoice(`Голосом распознан продукт: ${productRequest.type}${productRequest.subtype ? ' · ' + productRequest.subtype : ''}; остаток: «${weightText}»`);
+      } else {
+        productRequest = parseVoiceCustomProduct(afterWake);
+        if (productRequest) {
+          weightText = productRequest.remainder;
+          logVoice(
+            `Голосом распознан продукт вне справочника: «${productRequest.customProduct}»; остаток: «${weightText}»${productRequest.truncated ? ' (название сокращено до 42 символов)' : ''}`
+          );
+        }
       }
     }
 
