@@ -73,6 +73,7 @@
   let settingsStatusTimer = null;
   let dockRaf = 0;
   let dockHideTimer = null;
+  let feedbackAudioContext = null;
 
   /* ------------------------------------------------------------------
      Storage and settings
@@ -1656,6 +1657,7 @@
         const payload = makePrinterJob(job.product, job.grams);
         await writePrinterBytes(payload);
         addHistory(job.product, job.grams, job.source);
+        playPrintCompleteSound();
 
         if (job.source === 'single' && app.mode === 'single' && app.step === 3) {
           const input = $('weightInput');
@@ -1814,6 +1816,76 @@
 
   function speechApiAvailable() {
     return ('SpeechRecognition' in window) || ('webkitSpeechRecognition' in window);
+  }
+
+  function getFeedbackAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!feedbackAudioContext) {
+      try {
+        feedbackAudioContext = new AudioContextClass();
+      } catch (error) {
+        logVoice(`Не удалось создать аудиоконтекст для звукового оповещения: ${error.message || error}`, 'warn');
+        return null;
+      }
+    }
+    return feedbackAudioContext;
+  }
+
+  function playPrintCompleteSound() {
+    const context = getFeedbackAudioContext();
+    if (!context) return;
+
+    const playTone = () => {
+      try {
+        const startAt = context.currentTime;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, startAt);
+        oscillator.frequency.setValueAtTime(1174.66, startAt + 0.11);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.16, startAt + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.26);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + 0.28);
+      } catch (error) {
+        logVoice(`Не удалось воспроизвести звук завершения печати: ${error.message || error}`, 'warn');
+      }
+    };
+
+    if (context.state === 'suspended' && typeof context.resume === 'function') {
+      context.resume().then(playTone).catch((error) => {
+        logVoice(`Не удалось включить звук завершения печати: ${error.message || error}`, 'warn');
+      });
+    } else {
+      playTone();
+    }
+  }
+
+  function speakVoiceFeedback(text) {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      logVoice('Голосовое оповещение недоступно: Speech Synthesis API не поддерживается', 'warn');
+      return;
+    }
+    try {
+      if (typeof window.speechSynthesis.cancel === 'function') {
+        window.speechSynthesis.cancel();
+      }
+      const utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = 'ru-RU';
+      utterance.rate = 1;
+      utterance.volume = 1;
+      utterance.onerror = (event) => {
+        logVoice(`Ошибка голосового оповещения: ${event.error || 'unknown'}`, 'warn');
+      };
+      window.speechSynthesis.speak(utterance);
+      logVoice(`Голосовое оповещение: «${text}»`);
+    } catch (error) {
+      logVoice(`Не удалось запустить голосовое оповещение: ${error.message || error}`, 'warn');
+    }
   }
 
   function setVoiceState(text, kind = '') {
@@ -2456,6 +2528,7 @@
         `Этикетка «${activeProduct.name}${activeProduct.subtype ? ' · ' + activeProduct.subtype : ''}», ${grams} г добавлена в очередь`,
         'success'
       );
+      speakVoiceFeedback(`Команда распознана: ${grams} грамм`);
       return true;
     }
 
